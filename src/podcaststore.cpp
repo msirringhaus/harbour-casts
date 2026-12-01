@@ -978,20 +978,11 @@ void PodcastStore::clearQueue()
     updateQueueCount();
 }
 
-int PodcastStore::nextQueuedEpisode(int afterEpisodeId) const
+// Queue is a priority list: the top entry always plays next.
+int PodcastStore::firstQueuedEpisode() const
 {
-    QSqlQuery q;
-    q.prepare(QStringLiteral(
-        "SELECT episode_id FROM queue"
-        " WHERE sort_order > COALESCE("
-        "  (SELECT sort_order FROM queue WHERE episode_id=?), 0)"
-        " ORDER BY sort_order LIMIT 1"));
-    q.addBindValue(afterEpisodeId);
-    if (q.exec() && q.next()) return q.value(0).toInt();
-
-    q.prepare(QStringLiteral("SELECT episode_id FROM queue ORDER BY sort_order LIMIT 1"));
-    if (q.exec() && q.next()) return q.value(0).toInt();
-    return 0;
+    QSqlQuery q(QStringLiteral("SELECT episode_id FROM queue ORDER BY sort_order LIMIT 1"));
+    return q.exec() && q.next() ? q.value(0).toInt() : 0;
 }
 
 QVariantList PodcastStore::queueItems() const

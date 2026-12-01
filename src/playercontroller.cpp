@@ -209,21 +209,16 @@ void PlayerController::onMediaStatusChanged(QMediaPlayer::MediaStatus status)
         applyPlaybackRate();
     else if (status == QMediaPlayer::EndOfMedia) {
         saveProgress();
-        if (m_store)
-            m_store->markCompleted(m_episodeId, true);
         emit episodeFinished();
-        playNextInQueue();
+        if (!m_store || m_episodeId <= 0) return;
+        m_store->markCompleted(m_episodeId, true);
+        m_store->removeFromQueue(m_episodeId);
+        const int next = m_store->firstQueuedEpisode();
+        if (next > 0)
+            playEpisode(next);
+        else
+            stop();
     }
-}
-
-void PlayerController::playNextInQueue()
-{
-    if (!m_store || m_episodeId <= 0) return;
-    const int next = m_store->nextQueuedEpisode(m_episodeId);
-    if (next > 0 && next != m_episodeId)
-        playEpisode(next);
-    else
-        stop();
 }
 
 void PlayerController::onSleepTimer()

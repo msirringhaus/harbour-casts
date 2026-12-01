@@ -48,9 +48,6 @@ public:
     Q_INVOKABLE void setSleepMinutes(int minutes);
     Q_INVOKABLE QString formatTime(int ms) const;
 
-public slots:
-    void playNextInQueue();
-
 signals:
     void playbackChanged();
     void positionChanged();

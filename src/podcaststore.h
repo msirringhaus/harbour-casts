@@ -85,7 +85,7 @@ public:
     Q_INVOKABLE void addToQueue(int episodeId);
     Q_INVOKABLE void removeFromQueue(int episodeId);
     Q_INVOKABLE void clearQueue();
-    Q_INVOKABLE int nextQueuedEpisode(int afterEpisodeId) const;
+    int firstQueuedEpisode() const;
     Q_INVOKABLE QVariantList queueItems() const;
     Q_INVOKABLE QString formatDuration(int seconds) const;
     Q_INVOKABLE QString formatRelativeDate(qint64 epoch) const;
