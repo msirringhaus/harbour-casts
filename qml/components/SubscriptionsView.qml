@@ -1,0 +1,85 @@
+import QtQuick 2.0
+import Sailfish.Silica 1.0
+import harbour.casts 1.0
+
+SilicaListView {
+    id: list
+    model: PodcastStore.subscriptionsModel
+
+    PullDownMenu {
+        busy: PodcastStore.busy
+        MenuItem {
+            text: qsTr("Add podcast")
+            onClicked: pageStack.push(Qt.resolvedUrl("../pages/AddPodcastPage.qml"))
+        }
+        MenuItem {
+            text: qsTr("Refresh all")
+            enabled: !PodcastStore.busy
+            onClicked: PodcastStore.refreshAll()
+        }
+        MenuItem {
+            visible: Player.active
+            text: qsTr("Now playing")
+            onClicked: pageStack.push(Qt.resolvedUrl("../pages/PlayerPage.qml"))
+        }
+        MenuLabel {
+            visible: text.length > 0
+            text: PodcastStore.statusMessage
+        }
+    }
+
+    ViewPlaceholder {
+        enabled: list.count === 0 && !PodcastStore.busy
+        text: qsTr("No subscriptions")
+        hintText: qsTr("Pull down to add a podcast")
+    }
+
+    delegate: BackgroundItem {
+        width: list.width
+        height: Theme.itemSizeLarge
+        onClicked: {
+            PodcastStore.openFeed(feedId);
+            pageStack.push(Qt.resolvedUrl("../pages/EpisodesPage.qml"));
+        }
+        Item {
+            x: Theme.horizontalPageMargin
+            width: parent.width - 2 * Theme.horizontalPageMargin
+            height: parent.height
+
+            Image {
+                id: art
+                width: Theme.itemSizeMedium
+                height: Theme.itemSizeMedium
+                anchors.verticalCenter: parent.verticalCenter
+                source: imageUrl.length > 0 ? imageUrl : "image://theme/icon-m-audio"
+                fillMode: Image.PreserveAspectCrop
+                smooth: true
+            }
+
+            Column {
+                anchors {
+                    left: art.right
+                    leftMargin: Theme.paddingMedium
+                    right: parent.right
+                    verticalCenter: parent.verticalCenter
+                }
+                Label {
+                    text: title
+                    font.pixelSize: Theme.fontSizeMedium
+                    color: Theme.primaryColor
+                    width: parent.width
+                    truncationMode: TruncationMode.Fade
+                }
+                Label {
+                    text: unplayedCount > 0
+                        ? qsTr("%1 unplayed · %2 episodes").arg(unplayedCount).arg(episodeCount)
+                        : qsTr("%1 episodes").arg(episodeCount)
+                    font.pixelSize: Theme.fontSizeSmall
+                    color: Theme.secondaryColor
+                }
+            }
+        }
+    }
+
+    VerticalScrollDecorator {}
+}

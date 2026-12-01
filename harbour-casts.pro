@@ -24,6 +24,7 @@ HEADERS += \
 DISTFILES += \
     qml/harbour-casts.qml \
     qml/cover/CoverPage.qml \
+    qml/pages/MainPage.qml \
     qml/pages/SubscriptionsPage.qml \
     qml/pages/EpisodesPage.qml \
     qml/pages/EpisodeNotesPage.qml \
@@ -31,6 +32,9 @@ DISTFILES += \
     qml/pages/AddPodcastPage.qml \
     qml/pages/QueuePage.qml \
     qml/components/PlaybackBar.qml \
+    qml/components/SubscriptionsView.qml \
+    qml/components/AllEpisodesView.qml \
+    qml/components/QueueView.qml \
     rpm/harbour-casts.changes.in \
     rpm/harbour-casts.changes.run.in \
     rpm/harbour-casts.profile \
@@ -39,3 +43,7 @@ DISTFILES += \
     icons/harbour-casts.svg
 
 SAILFISHAPP_ICONS = 86x86 108x108 128x128 172x172
+
+profile.files = rpm/harbour-casts.profile
+profile.path = /etc/sailjail/applications
+INSTALLS += profile

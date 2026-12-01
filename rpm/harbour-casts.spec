@@ -41,9 +41,6 @@ desktop-file-install --delete-original       \
   --dir %{buildroot}%{_datadir}/applications             \
    %{buildroot}%{_datadir}/applications/*.desktop
 
-install -D -m 0644 rpm/harbour-casts.profile \
-  %{buildroot}%{_sysconfdir}/sailjail/applications/harbour-casts.profile
-
 %files
 %defattr(-,root,root,-)
 %{_bindir}/%{name}
