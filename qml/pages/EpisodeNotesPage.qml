@@ -19,6 +19,7 @@ Page {
                 title: PodcastStore.openEpisodeTitle.length > 0
                     ? PodcastStore.openEpisodeTitle
                     : qsTr("Show notes")
+                wrapMode: Text.Wrap
             }
 
             Label {

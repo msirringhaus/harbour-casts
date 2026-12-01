@@ -18,6 +18,8 @@ Page {
             PageHeader {
                 title: Player.title.length > 0 ? Player.title : qsTr("Now playing")
                 description: Player.feedTitle
+                wrapMode: Text.Wrap
+                descriptionWrapMode: Text.Wrap
             }
 
             Slider {
