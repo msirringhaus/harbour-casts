@@ -137,7 +137,7 @@ bool FeedParser::parseRss(const QByteArray &data, const QString &feedUrl, Parsed
             if (tag == QLatin1String("channel") || tag == QLatin1String("feed")) {
                 inChannel = true;
             } else if (inChannel && tag == QLatin1String("title") && out->title.isEmpty() && !inItem) {
-                out->title = readText(xml);
+                out->title = readText(xml).simplified(); // no line breaks in titles
             } else if (inChannel && tag == QLatin1String("description") && out->description.isEmpty() && !inItem) {
                 out->description = FeedParser::cleanDescription(readLimitedText(xml, 2000));
             } else if (inChannel && tag == QLatin1String("image") && out->imageUrl.isEmpty() && !inItem) {
@@ -147,7 +147,7 @@ bool FeedParser::parseRss(const QByteArray &data, const QString &feedUrl, Parsed
                 currentItem = ParsedEpisode();
             } else if (inItem) {
                 if (tag == QLatin1String("title"))
-                    currentItem.title = readText(xml);
+                    currentItem.title = readText(xml).simplified();
                 else if (tag == QLatin1String("guid") || tag == QLatin1String("id"))
                     currentItem.guid = readText(xml);
                 else if (tag == QLatin1String("description") || tag == QLatin1String("summary")

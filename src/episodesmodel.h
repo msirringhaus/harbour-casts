@@ -8,6 +8,7 @@
 struct EpisodeRow {
     int id = 0;
     QString title;
+    QString feedTitle;
     int durationSec = 0;
     qint64 pubDate = 0;
     bool completed = false;
@@ -25,6 +26,9 @@ struct EpisodeLoadResult {
 class EpisodesModel : public QAbstractListModel
 {
     Q_OBJECT
+    Q_PROPERTY(bool loading READ loading NOTIFY loadingChanged)
+    Q_PROPERTY(bool hasMore READ hasMore NOTIFY metaChanged)
+    Q_PROPERTY(int totalCount READ totalCount NOTIFY metaChanged)
 
 public:
     enum Roles {
@@ -35,7 +39,8 @@ public:
         CompletedRole,
         DownloadedRole,
         PositionMsRole,
-        InQueueRole
+        InQueueRole,
+        FeedTitleRole
     };
 
     explicit EpisodesModel(QObject *parent = nullptr);
@@ -50,8 +55,11 @@ public:
 
     void setDatabasePath(const QString &path);
     Q_INVOKABLE void loadFeed(int feedId);
+    Q_INVOKABLE void loadAll();
     Q_INVOKABLE void loadMore();
     void reload();
+    void setInQueue(int episodeId, bool inQueue);
+    void clearInQueue();
 
 signals:
     void loadingChanged();
@@ -65,7 +73,7 @@ private:
     void startLoad();
 
     QString m_dbPath;
-    int m_feedId = 0;
+    int m_feedId = 0; // 0 = all feeds
     int m_limit = 50;
     int m_totalCount = 0;
     int m_loadGeneration = 0;

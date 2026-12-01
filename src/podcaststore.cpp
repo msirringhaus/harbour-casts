@@ -23,6 +23,7 @@ PodcastStore::PodcastStore(QObject *parent)
     : QObject(parent)
     , m_subscriptions(new SubscriptionsModel(this))
     , m_episodes(new EpisodesModel(this))
+    , m_allEpisodes(new EpisodesModel(this))
     , m_artwork(new ArtworkCache(&m_nam, this))
 {
     m_subscriptions->setArtworkCache(m_artwork);
@@ -100,6 +101,7 @@ bool PodcastStore::init()
         " ON episodes(feed_id, pub_date DESC)"));
 
     m_episodes->setDatabasePath(dbPath());
+    m_allEpisodes->setDatabasePath(dbPath());
     m_subscriptions->reload();
     updateQueueCount();
     return true;
@@ -321,6 +323,7 @@ void PodcastStore::ingestFeed(const ParsedFeed &feed, int existingFeedId)
     }
 
     m_subscriptions->reload();
+    reloadEpisodeModels();
     emit episodesChanged();
 
     setError(QString());
@@ -345,6 +348,7 @@ void PodcastStore::removeFeed(int feedId)
     q.exec();
     m_subscriptions->reload();
     updateQueueCount();
+    reloadEpisodeModels();
     emit episodesChanged();
 }
 
@@ -379,6 +383,7 @@ void PodcastStore::importOpmlFile(const QString &pathOrUrl)
 
 void PodcastStore::loadEpisodes(int feedId)
 {
+    if (feedId <= 0) return; // 0 would mean "all feeds" in EpisodesModel
     m_episodes->loadFeed(feedId);
 }
 
@@ -500,7 +505,7 @@ void PodcastStore::markCompleted(int episodeId, bool completed)
     q.addBindValue(completed ? 1 : 0);
     q.addBindValue(episodeId);
     q.exec();
-    m_episodes->reload();
+    reloadEpisodeModels();
 }
 
 void PodcastStore::savePosition(int episodeId, int positionMs)
@@ -707,7 +712,7 @@ void PodcastStore::downloadEpisode(int episodeId)
     if (isUsableLocalFile(existing)) {
         setStatus(tr("Already downloaded"));
         emit downloadFinished(episodeId, true);
-        m_episodes->reload();
+        reloadEpisodeModels();
         return;
     }
     if (!existing.isEmpty()) {
@@ -742,7 +747,7 @@ void PodcastStore::downloadEpisode(int episodeId)
     emit downloadStateChanged();
     emit downloadProgress(m_downloadEpisodeId, 0);
     setStatus(tr("Downloading “%1”…").arg(m_downloadTitle));
-    m_episodes->reload();
+    reloadEpisodeModels();
 
     qWarning() << "Download start" << audioUrl << "-> dir" << downloadsDir();
     issueDownloadRequest(QUrl(audioUrl));
@@ -903,7 +908,7 @@ void PodcastStore::finishDownload(bool success, const QString &errorMessage)
         setError(errorMessage);
     if (epId > 0)
         emit downloadFinished(epId, success);
-    m_episodes->reload();
+    reloadEpisodeModels();
 }
 
 void PodcastStore::cancelDownload()
@@ -918,6 +923,12 @@ void PodcastStore::cancelDownload()
 bool PodcastStore::isDownloading(int episodeId) const
 {
     return m_downloadEpisodeId == episodeId && (m_downloadReply || m_downloadFile);
+}
+
+void PodcastStore::reloadEpisodeModels()
+{
+    m_episodes->reload();
+    m_allEpisodes->reload();
 }
 
 void PodcastStore::updateQueueCount()
@@ -942,6 +953,8 @@ void PodcastStore::addToQueue(int episodeId)
     q.addBindValue(episodeId);
     q.addBindValue(order);
     q.exec();
+    m_episodes->setInQueue(episodeId, true);
+    m_allEpisodes->setInQueue(episodeId, true);
     updateQueueCount();
 }
 
@@ -951,6 +964,8 @@ void PodcastStore::removeFromQueue(int episodeId)
     q.prepare(QStringLiteral("DELETE FROM queue WHERE episode_id=?"));
     q.addBindValue(episodeId);
     q.exec();
+    m_episodes->setInQueue(episodeId, false);
+    m_allEpisodes->setInQueue(episodeId, false);
     updateQueueCount();
 }
 
@@ -958,6 +973,8 @@ void PodcastStore::clearQueue()
 {
     QSqlQuery q(QStringLiteral("DELETE FROM queue"));
     q.exec();
+    m_episodes->clearInQueue();
+    m_allEpisodes->clearInQueue();
     updateQueueCount();
 }
 

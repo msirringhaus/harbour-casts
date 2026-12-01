@@ -11,7 +11,7 @@ namespace {
 
 int fetchEpisodeCount(const QString &dbPath, int feedId)
 {
-    if (feedId <= 0 || dbPath.isEmpty()) return 0;
+    if (dbPath.isEmpty()) return 0;
 
     const QString connName = QStringLiteral("casts_episode_count_%1")
         .arg(reinterpret_cast<quintptr>(QThread::currentThreadId()));
@@ -27,8 +27,12 @@ int fetchEpisodeCount(const QString &dbPath, int feedId)
     }
 
     QSqlQuery q(db);
-    q.prepare(QStringLiteral("SELECT COUNT(*) FROM episodes WHERE feed_id=?"));
-    q.addBindValue(feedId);
+    if (feedId > 0) {
+        q.prepare(QStringLiteral("SELECT COUNT(*) FROM episodes WHERE feed_id=?"));
+        q.addBindValue(feedId);
+    } else {
+        q.prepare(QStringLiteral("SELECT COUNT(*) FROM episodes"));
+    }
     int count = 0;
     if (q.exec() && q.next())
         count = q.value(0).toInt();
@@ -41,7 +45,7 @@ int fetchEpisodeCount(const QString &dbPath, int feedId)
 QVector<EpisodeRow> fetchEpisodeRows(const QString &dbPath, int feedId, int limit)
 {
     QVector<EpisodeRow> rows;
-    if (feedId <= 0 || dbPath.isEmpty()) return rows;
+    if (dbPath.isEmpty()) return rows;
 
     const QString connName = QStringLiteral("casts_episodes_%1")
         .arg(reinterpret_cast<quintptr>(QThread::currentThreadId()));
@@ -57,16 +61,21 @@ QVector<EpisodeRow> fetchEpisodeRows(const QString &dbPath, int feedId, int limi
     }
 
     QSqlQuery q(db);
+    // ponytail: feedId 0 (all feeds) does a full scan + sort, fine for a few
+    // thousand rows. If it lags: CREATE INDEX idx_episodes_pub ON episodes(pub_date DESC).
     q.prepare(QStringLiteral(
         "SELECT e.id, e.title, e.duration_sec, e.pub_date,"
         " e.completed, e.local_path, e.position_ms,"
-        " (q.episode_id IS NOT NULL)"
+        " (q.episode_id IS NOT NULL), f.title"
         " FROM episodes e"
-        " LEFT JOIN queue q ON q.episode_id = e.id"
-        " WHERE e.feed_id=?"
+        " JOIN feeds f ON f.id = e.feed_id"
+        " LEFT JOIN queue q ON q.episode_id = e.id")
+        + (feedId > 0 ? QStringLiteral(" WHERE e.feed_id=?") : QString())
+        + QStringLiteral(
         " ORDER BY e.pub_date DESC"
         " LIMIT ?"));
-    q.addBindValue(feedId);
+    if (feedId > 0)
+        q.addBindValue(feedId);
     q.addBindValue(limit);
 
     if (q.exec()) {
@@ -86,6 +95,7 @@ QVector<EpisodeRow> fetchEpisodeRows(const QString &dbPath, int feedId, int limi
             }
             r.positionMs = q.value(6).toInt();
             r.inQueue = q.value(7).toInt() != 0;
+            r.feedTitle = q.value(8).toString();
             rows.append(r);
         }
     }
@@ -123,6 +133,7 @@ QVariant EpisodesModel::data(const QModelIndex &index, int role) const
     case DownloadedRole: return r.downloaded;
     case PositionMsRole: return r.positionMs;
     case InQueueRole: return r.inQueue;
+    case FeedTitleRole: return r.feedTitle;
     default: return QVariant();
     }
 }
@@ -137,7 +148,8 @@ QHash<int, QByteArray> EpisodesModel::roleNames() const
         { CompletedRole, "completed" },
         { DownloadedRole, "downloaded" },
         { PositionMsRole, "positionMs" },
-        { InQueueRole, "inQueue" }
+        { InQueueRole, "inQueue" },
+        { FeedTitleRole, "feedTitle" }
     };
 }
 
@@ -160,6 +172,11 @@ void EpisodesModel::loadFeed(int feedId)
     startLoad();
 }
 
+void EpisodesModel::loadAll()
+{
+    loadFeed(0);
+}
+
 void EpisodesModel::loadMore()
 {
     if (m_loading || !hasMore()) return;
@@ -169,13 +186,39 @@ void EpisodesModel::loadMore()
 
 void EpisodesModel::reload()
 {
-    if (m_feedId > 0)
+    // Never loaded yet: don't turn an unused model into an all-feeds load.
+    if (m_loadGeneration > 0)
         startLoad();
+}
+
+void EpisodesModel::setInQueue(int episodeId, bool inQueue)
+{
+    for (int i = 0; i < m_rows.size(); ++i) {
+        if (m_rows[i].id == episodeId) {
+            if (m_rows[i].inQueue != inQueue) {
+                m_rows[i].inQueue = inQueue;
+                const QModelIndex idx = index(i);
+                emit dataChanged(idx, idx, { InQueueRole });
+            }
+            return;
+        }
+    }
+}
+
+void EpisodesModel::clearInQueue()
+{
+    for (int i = 0; i < m_rows.size(); ++i) {
+        if (m_rows[i].inQueue) {
+            m_rows[i].inQueue = false;
+            const QModelIndex idx = index(i);
+            emit dataChanged(idx, idx, { InQueueRole });
+        }
+    }
 }
 
 void EpisodesModel::startLoad()
 {
-    if (m_dbPath.isEmpty() || m_feedId <= 0) return;
+    if (m_dbPath.isEmpty()) return;
 
     beginResetModel();
     m_rows.clear();

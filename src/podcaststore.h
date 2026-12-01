@@ -24,6 +24,7 @@ class PodcastStore : public QObject
     Q_PROPERTY(QString lastError READ lastError NOTIFY lastErrorChanged)
     Q_PROPERTY(SubscriptionsModel *subscriptionsModel READ subscriptionsModel CONSTANT)
     Q_PROPERTY(EpisodesModel *episodesModel READ episodesModel CONSTANT)
+    Q_PROPERTY(EpisodesModel *allEpisodesModel READ allEpisodesModel CONSTANT)
     Q_PROPERTY(int openFeedId READ openFeedId NOTIFY openFeedChanged)
     Q_PROPERTY(QString openFeedTitle READ openFeedTitle NOTIFY openFeedChanged)
     Q_PROPERTY(int openEpisodeId READ openEpisodeId NOTIFY openEpisodeChanged)
@@ -46,6 +47,7 @@ public:
 
     SubscriptionsModel *subscriptionsModel() const { return m_subscriptions; }
     EpisodesModel *episodesModel() const { return m_episodes; }
+    EpisodesModel *allEpisodesModel() const { return m_allEpisodes; }
     int openFeedId() const { return m_openFeedId; }
     QString openFeedTitle() const { return m_openFeedTitle; }
     int openEpisodeId() const { return m_openEpisodeId; }
@@ -122,6 +124,7 @@ private:
     void startNextFeedFetch();
     void ingestFeed(const struct ParsedFeed &feed, int existingFeedId);
     void updateQueueCount();
+    void reloadEpisodeModels();
     QString downloadsDir() const;
     QString dbPath() const;
     void configureRequest(QNetworkRequest *req, const QUrl &url, bool followRedirects = true) const;
@@ -158,7 +161,8 @@ private:
     QString m_downloadSourceUrl;
 
     SubscriptionsModel *m_subscriptions = nullptr;
-    EpisodesModel *m_episodes = nullptr;
+    EpisodesModel *m_episodes = nullptr;     // per-feed (EpisodesPage)
+    EpisodesModel *m_allEpisodes = nullptr;  // all feeds (Episodes tab)
     bool m_busy = false;
     QString m_statusMessage;
     QString m_lastError;

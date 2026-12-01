@@ -1,0 +1,151 @@
+import QtQuick 2.0
+import Sailfish.Silica 1.0
+import harbour.casts 1.0
+
+// Delegate for EpisodesModel rows (EpisodesPage and the Episodes tab).
+ListItem {
+    id: episodeItem
+
+    // Show "feed title · date" under the title (cross-feed list).
+    property bool showFeed: false
+
+    property bool rowDownloading: PodcastStore.downloading
+                                  && PodcastStore.downloadingEpisodeId === episodeId
+
+    width: ListView.view.width
+    contentHeight: showFeed ? Theme.itemSizeLarge : Theme.itemSizeMedium
+
+    menu: ContextMenu {
+        MenuItem {
+            text: qsTr("Show notes")
+            onClicked: {
+                PodcastStore.openEpisodeNotes(episodeId);
+                pageStack.push(Qt.resolvedUrl("../pages/EpisodeNotesPage.qml"));
+            }
+        }
+        MenuItem {
+            text: {
+                if (episodeItem.rowDownloading)
+                    return qsTr("Downloading… %1%").arg(Math.max(0, PodcastStore.downloadPercent))
+                if (downloaded)
+                    return qsTr("Downloaded")
+                return qsTr("Download")
+            }
+            enabled: !downloaded && !PodcastStore.downloading
+            onClicked: PodcastStore.downloadEpisode(episodeId)
+        }
+        MenuItem {
+            visible: episodeItem.rowDownloading
+            text: qsTr("Cancel download")
+            onClicked: PodcastStore.cancelDownload()
+        }
+        MenuItem {
+            text: inQueue ? qsTr("Remove from queue") : qsTr("Add to queue")
+            onClicked: {
+                if (inQueue)
+                    PodcastStore.removeFromQueue(episodeId);
+                else
+                    PodcastStore.addToQueue(episodeId);
+            }
+        }
+        MenuItem {
+            text: completed ? qsTr("Mark unplayed") : qsTr("Mark played")
+            onClicked: PodcastStore.markCompleted(episodeId, !completed)
+        }
+    }
+
+    onClicked: {
+        Player.playEpisode(episodeId);
+        pageStack.push(Qt.resolvedUrl("../pages/PlayerPage.qml"));
+    }
+
+    Label {
+        id: titleLbl
+        anchors.verticalCenter: parent.verticalCenter
+        anchors.verticalCenterOffset: episodeItem.showFeed ? -feedLbl.height / 2 : 0
+        x: Theme.horizontalPageMargin
+        width: parent.width - 2 * Theme.horizontalPageMargin - metaLbl.width - Theme.paddingMedium
+        text: title
+        color: completed ? Theme.secondaryColor : Theme.primaryColor
+        font.pixelSize: Theme.fontSizeMedium
+        maximumLineCount: 1
+        truncationMode: TruncationMode.Fade
+    }
+
+    Label {
+        id: feedLbl
+        visible: episodeItem.showFeed
+        anchors.top: titleLbl.bottom
+        x: Theme.horizontalPageMargin
+        width: titleLbl.width
+        text: feedTitle + " · " + PodcastStore.formatRelativeDate(pubDate)
+        color: Theme.secondaryColor
+        font.pixelSize: Theme.fontSizeExtraSmall
+        maximumLineCount: 1
+        truncationMode: TruncationMode.Fade
+    }
+
+    Label {
+        id: metaLbl
+        anchors {
+            verticalCenter: parent.verticalCenter
+            right: parent.right
+            rightMargin: Theme.horizontalPageMargin
+        }
+        text: episodeItem.rowDownloading
+              ? (PodcastStore.downloadPercent >= 0
+                 ? qsTr("%1%").arg(PodcastStore.downloadPercent)
+                 : qsTr("…"))
+              : PodcastStore.formatDuration(durationSec)
+        color: episodeItem.rowDownloading ? Theme.highlightColor : Theme.secondaryColor
+        font.pixelSize: Theme.fontSizeSmall
+    }
+
+    Icon {
+        anchors {
+            right: metaLbl.left
+            rightMargin: Theme.paddingSmall
+            verticalCenter: parent.verticalCenter
+        }
+        visible: downloaded && !episodeItem.rowDownloading
+        source: "image://theme/icon-m-download"
+        opacity: 0.7
+    }
+
+    Icon {
+        anchors {
+            right: metaLbl.left
+            rightMargin: Theme.paddingSmall
+            verticalCenter: parent.verticalCenter
+        }
+        visible: episodeItem.rowDownloading
+        source: "image://theme/icon-m-cloud-download"
+        opacity: 0.9
+    }
+
+    Icon {
+        anchors {
+            right: metaLbl.left
+            rightMargin: Theme.paddingSmall
+            verticalCenter: parent.verticalCenter
+        }
+        visible: inQueue && !downloaded && !episodeItem.rowDownloading
+        source: "image://theme/icon-m-playlist"
+        opacity: 0.7
+    }
+
+    ProgressBar {
+        anchors {
+            left: parent.left
+            right: parent.right
+            bottom: parent.bottom
+        }
+        visible: episodeItem.rowDownloading && PodcastStore.downloadPercent >= 0
+        minimumValue: 0
+        maximumValue: 100
+        value: Math.max(0, PodcastStore.downloadPercent)
+        leftMargin: Theme.horizontalPageMargin
+        rightMargin: Theme.horizontalPageMargin
+        height: Theme.paddingSmall
+    }
+}

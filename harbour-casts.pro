@@ -35,6 +35,7 @@ DISTFILES += \
     qml/components/SubscriptionsView.qml \
     qml/components/AllEpisodesView.qml \
     qml/components/QueueView.qml \
+    qml/components/EpisodeListItem.qml \
     rpm/harbour-casts.changes.in \
     rpm/harbour-casts.changes.run.in \
     rpm/harbour-casts.profile \

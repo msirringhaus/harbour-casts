@@ -50,26 +50,28 @@ SilicaListView {
             pageStack.push(Qt.resolvedUrl("../pages/PlayerPage.qml"));
         }
 
-        Label {
+        Column {
             anchors.verticalCenter: parent.verticalCenter
             x: Theme.horizontalPageMargin
             width: parent.width - 2 * Theme.horizontalPageMargin
-            text: modelData.title
-            color: Theme.primaryColor
-            font.pixelSize: Theme.fontSizeMedium
-            truncationMode: TruncationMode.Fade
-        }
 
-        Label {
-            anchors {
-                bottom: parent.bottom
-                bottomMargin: Theme.paddingSmall
-                left: parent.left
-                leftMargin: Theme.horizontalPageMargin
+            Label {
+                width: parent.width
+                text: modelData.title
+                color: Theme.primaryColor
+                font.pixelSize: Theme.fontSizeMedium
+                maximumLineCount: 1
+                truncationMode: TruncationMode.Fade
             }
-            text: modelData.feedTitle
-            color: Theme.secondaryColor
-            font.pixelSize: Theme.fontSizeExtraSmall
+
+            Label {
+                width: parent.width
+                text: modelData.feedTitle
+                color: Theme.secondaryColor
+                font.pixelSize: Theme.fontSizeExtraSmall
+                maximumLineCount: 1
+                truncationMode: TruncationMode.Fade
+            }
         }
     }
 

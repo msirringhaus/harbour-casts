@@ -2,15 +2,24 @@ import QtQuick 2.0
 import Sailfish.Silica 1.0
 import harbour.casts 1.0
 
+// No own list header: MainPage sets the tab-bar spacer as `header`.
 SilicaListView {
     id: list
 
+    model: PodcastStore.allEpisodesModel
+    Component.onCompleted: model.loadAll()
+
     PullDownMenu {
-        busy: PodcastStore.busy
+        busy: PodcastStore.busy || list.model.loading || PodcastStore.downloading
         MenuItem {
             text: qsTr("Refresh all")
             enabled: !PodcastStore.busy
             onClicked: PodcastStore.refreshAll()
+        }
+        MenuItem {
+            visible: PodcastStore.downloading
+            text: qsTr("Cancel download")
+            onClicked: PodcastStore.cancelDownload()
         }
         MenuItem {
             visible: Player.active
@@ -23,10 +32,29 @@ SilicaListView {
         }
     }
 
+    PushUpMenu {
+        visible: list.model.hasMore
+        busy: list.model.loading
+        MenuItem {
+            text: qsTr("Load older episodes")
+            enabled: !list.model.loading
+            onClicked: list.model.loadMore()
+        }
+    }
+
+    delegate: EpisodeListItem { showFeed: true }
+
+    BusyIndicator {
+        parent: list // not contentItem, so it doesn't scroll
+        anchors.centerIn: parent
+        running: list.model.loading && list.count === 0
+        size: BusyIndicatorSize.Large
+    }
+
     ViewPlaceholder {
-        enabled: true
-        text: qsTr("Episodes")
-        hintText: qsTr("Chronological feed will be implemented in Phase 2")
+        enabled: list.count === 0 && !list.model.loading
+        text: qsTr("No episodes")
+        hintText: qsTr("Pull down to refresh your subscriptions")
     }
 
     VerticalScrollDecorator {}
