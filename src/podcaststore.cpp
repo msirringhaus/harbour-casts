@@ -190,6 +190,7 @@ void PodcastStore::startNextFeedFetch()
     if (m_feedFetchQueue.isEmpty()) {
         m_feedFetchTotal = 0;
         setBusy(false);
+        emit refreshingFeedChanged();
         return;
     }
 
@@ -209,6 +210,7 @@ void PodcastStore::startNextFeedFetch()
     configureRequest(&req, QUrl(next.url));
     m_feedReply = m_nam.get(req);
     connect(m_feedReply, &QNetworkReply::finished, this, &PodcastStore::onFeedReplyFinished);
+    emit refreshingFeedChanged();
 }
 
 void PodcastStore::onFeedReplyFinished()

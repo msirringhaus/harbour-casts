@@ -54,6 +54,15 @@ SilicaListView {
                 source: imageUrl.length > 0 ? imageUrl : "image://theme/icon-m-audio"
                 fillMode: Image.PreserveAspectCrop
                 smooth: true
+                opacity: refreshSpinner.running ? 0.4 : 1.0
+            }
+
+            // Sibling, not child: only the cover dims, the spinner stays opaque.
+            BusyIndicator {
+                id: refreshSpinner
+                anchors.centerIn: art
+                size: BusyIndicatorSize.Small
+                running: PodcastStore.refreshingFeedId === feedId
             }
 
             Column {
