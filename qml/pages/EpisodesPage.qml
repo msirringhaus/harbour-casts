@@ -58,10 +58,22 @@ Page {
 
         PullDownMenu {
             busy: PodcastStore.busy || PodcastStore.episodesLoading || PodcastStore.downloading
+            // Most destructive at the top, farthest from the finger.
             MenuItem {
-                text: qsTr("Refresh feed")
-                enabled: !PodcastStore.busy
-                onClicked: PodcastStore.refreshFeed(PodcastStore.openFeedId)
+                text: qsTr("Remove subscription")
+                onClicked: remorse.execute(qsTr("Removing subscription"), function() {
+                    PodcastStore.removeFeed(PodcastStore.openFeedId);
+                    pageStack.pop();
+                })
+            }
+            MenuItem {
+                text: qsTr("Delete played downloads")
+                onClicked: {
+                    var feed = PodcastStore.openFeedId, keep = Player.episodeId;
+                    remorse.execute(qsTr("Deleting played downloads"), function() {
+                        PodcastStore.deletePlayedDownloads(feed, keep);
+                    });
+                }
             }
             MenuItem {
                 visible: PodcastStore.downloading
@@ -69,11 +81,9 @@ Page {
                 onClicked: PodcastStore.cancelDownload()
             }
             MenuItem {
-                text: qsTr("Remove subscription")
-                onClicked: remorse.execute(qsTr("Removing subscription"), function() {
-                    PodcastStore.removeFeed(PodcastStore.openFeedId);
-                    pageStack.pop();
-                })
+                text: qsTr("Refresh feed")
+                enabled: !PodcastStore.busy
+                onClicked: PodcastStore.refreshFeed(PodcastStore.openFeedId)
             }
         }
 

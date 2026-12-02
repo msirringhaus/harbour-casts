@@ -12,6 +12,15 @@ SilicaListView {
     PullDownMenu {
         busy: PodcastStore.busy || list.model.loading || PodcastStore.downloading
         MenuItem {
+            text: qsTr("Delete played downloads")
+            onClicked: {
+                var keep = Player.episodeId;
+                // No RemorsePopup in this view: Silica creates one on the page.
+                Remorse.popupAction(pageStack.currentPage, qsTr("Deleting played downloads"),
+                                    function() { PodcastStore.deletePlayedDownloads(0, keep); });
+            }
+        }
+        MenuItem {
             text: qsTr("Refresh all")
             enabled: !PodcastStore.busy
             onClicked: PodcastStore.refreshAll()

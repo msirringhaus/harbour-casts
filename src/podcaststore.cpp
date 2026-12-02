@@ -690,6 +690,33 @@ void PodcastStore::deleteDownload(int episodeId)
     reloadEpisodeModels();
 }
 
+// Deletes the downloads of all played episodes (feedId 0 = all feeds), except
+// keepEpisodeId (the player's episode, its file is open).
+void PodcastStore::deletePlayedDownloads(int feedId, int keepEpisodeId)
+{
+    QSqlQuery q;
+    q.prepare(QStringLiteral(
+        "SELECT id FROM episodes WHERE completed=1 AND local_path<>'' AND id<>?")
+        + (feedId > 0 ? QStringLiteral(" AND feed_id=?") : QString()));
+    q.addBindValue(keepEpisodeId);
+    if (feedId > 0)
+        q.addBindValue(feedId);
+    QList<int> ids;
+    if (q.exec())
+        while (q.next())
+            ids.append(q.value(0).toInt());
+
+    for (int id : ids)
+        clearLocalPath(id);
+
+    setStatus(ids.isEmpty() ? tr("No played downloads to delete")
+                            : tr("Deleted %n played download(s)", "", ids.size()));
+    if (!ids.isEmpty()) {
+        emit downloadStateChanged();
+        reloadEpisodeModels();
+    }
+}
+
 void PodcastStore::clearLocalPath(int episodeId)
 {
     QSqlQuery q;
