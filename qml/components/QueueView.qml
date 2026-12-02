@@ -5,14 +5,39 @@ import harbour.casts 1.0
 SilicaListView {
     id: list
 
-    property var items: PodcastStore.queueItems()
+    property int topEpisodeId: 0
     // Where an episode must go to play next: below the playing episode if it's
     // at the top (it gets removed when it finishes), otherwise the top.
-    readonly property int nextIndex: Player.active && items.length > 0
-                                     && items[0].episodeId === Player.episodeId ? 1 : 0
+    readonly property int nextIndex: Player.active && topEpisodeId === Player.episodeId ? 1 : 0
 
+    // Sync row by row instead of replacing the model, so the list keeps its
+    // scroll position, open menus and running remorse timers.
+    // ponytail: O(n²) search, fine for queues of a few dozen episodes.
     function reload() {
-        items = PodcastStore.queueItems();
+        var items = PodcastStore.queueItems();
+        var ids = items.map(function(it) { return it.episodeId; });
+        // 1. Remove episodes that left the queue.
+        for (var i = queueModel.count - 1; i >= 0; --i)
+            if (ids.indexOf(queueModel.get(i).episodeId) < 0)
+                queueModel.remove(i);
+        // 2. Put each episode at its position: insert new, move existing, update values.
+        for (var j = 0; j < items.length; ++j) {
+            var at = -1;
+            for (var k = j; k < queueModel.count; ++k) {
+                if (queueModel.get(k).episodeId === items[j].episodeId) {
+                    at = k;
+                    break;
+                }
+            }
+            if (at < 0) {
+                queueModel.insert(j, items[j]);
+            } else {
+                if (at !== j)
+                    queueModel.move(at, j, 1);
+                queueModel.set(j, items[j]);
+            }
+        }
+        topEpisodeId = items.length > 0 ? items[0].episodeId : 0;
     }
 
     Connections {
@@ -20,7 +45,10 @@ SilicaListView {
         onQueueChanged: reload()
     }
 
-    model: items
+    Component.onCompleted: reload()
+
+    ListModel { id: queueModel }
+    model: queueModel
 
     PullDownMenu {
         MenuItem {
@@ -43,7 +71,7 @@ SilicaListView {
 
     delegate: ListItem {
         id: queueItem
-        property bool current: Player.active && modelData.episodeId === Player.episodeId
+        property bool current: Player.active && model.episodeId === Player.episodeId
 
         width: list.width
         contentHeight: Theme.itemSizeMedium
@@ -53,7 +81,7 @@ SilicaListView {
                 text: queueItem.current ? qsTr("Now playing") : qsTr("Play")
                 onClicked: {
                     if (!queueItem.current)
-                        Player.playEpisode(modelData.episodeId);
+                        Player.playEpisode(model.episodeId);
                     pageStack.push(Qt.resolvedUrl("../pages/PlayerPage.qml"));
                 }
             }
@@ -61,13 +89,13 @@ SilicaListView {
                 // Playing row: "Move to top" (then nextIndex becomes 1 by itself).
                 visible: queueItem.current ? index > 0 : index !== list.nextIndex
                 text: queueItem.current ? qsTr("Move to top") : qsTr("Play next")
-                onClicked: PodcastStore.moveQueueItem(modelData.episodeId,
+                onClicked: PodcastStore.moveQueueItem(model.episodeId,
                                                       queueItem.current ? 0 : list.nextIndex)
             }
             MenuItem {
                 text: qsTr("Remove from queue")
                 onClicked: {
-                    var id = modelData.episodeId;
+                    var id = model.episodeId;
                     queueItem.remorseAction(qsTr("Removing from queue"),
                                             function() { PodcastStore.removeFromQueue(id); });
                 }
@@ -79,7 +107,7 @@ SilicaListView {
             if (current) {
                 pageStack.push(Qt.resolvedUrl("../pages/PlayerPage.qml"));
             } else {
-                PodcastStore.openEpisodeNotes(modelData.episodeId);
+                PodcastStore.openEpisodeNotes(model.episodeId);
                 pageStack.push(Qt.resolvedUrl("../pages/EpisodeNotesPage.qml"));
             }
         }
@@ -93,7 +121,7 @@ SilicaListView {
 
             Label {
                 width: parent.width
-                text: modelData.title
+                text: model.title
                 color: queueItem.current ? Theme.highlightColor : Theme.primaryColor
                 font.pixelSize: Theme.fontSizeMedium
                 maximumLineCount: 1
@@ -102,7 +130,7 @@ SilicaListView {
 
             Label {
                 width: parent.width
-                text: modelData.feedTitle
+                text: model.feedTitle
                 color: queueItem.current ? Theme.secondaryHighlightColor : Theme.secondaryColor
                 font.pixelSize: Theme.fontSizeExtraSmall
                 maximumLineCount: 1
@@ -118,12 +146,12 @@ SilicaListView {
                 verticalCenter: parent.verticalCenter
             }
             // Only the playing row follows Player.position (live).
-            text: modelData.completed
-                  ? PodcastStore.formatDuration(modelData.durationSec)
+            text: model.completed
+                  ? PodcastStore.formatDuration(model.durationSec)
                   : PodcastStore.formatProgress(
-                        queueItem.current ? Player.position : modelData.positionMs,
+                        queueItem.current ? Player.position : model.positionMs,
                         queueItem.current && Player.duration > 0
-                            ? Math.round(Player.duration / 1000) : modelData.durationSec)
+                            ? Math.round(Player.duration / 1000) : model.durationSec)
             color: queueItem.current ? Theme.secondaryHighlightColor : Theme.secondaryColor
             font.pixelSize: Theme.fontSizeSmall
         }
