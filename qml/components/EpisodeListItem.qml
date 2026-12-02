@@ -79,7 +79,7 @@ ListItem {
         anchors.verticalCenter: parent.verticalCenter
         anchors.verticalCenterOffset: episodeItem.showFeed ? -feedLbl.height / 2 : 0
         x: Theme.horizontalPageMargin
-        width: parent.width - 2 * Theme.horizontalPageMargin - metaLbl.width - Theme.paddingMedium
+        width: parent.width - 2 * Theme.horizontalPageMargin - metaCol.width - Theme.paddingMedium
         text: title
         color: completed ? Theme.secondaryColor : Theme.primaryColor
         font.pixelSize: Theme.fontSizeMedium
@@ -100,58 +100,57 @@ ListItem {
         truncationMode: TruncationMode.Fade
     }
 
-    Label {
-        id: metaLbl
+    // Right column: status icons right-aligned above the time, so they sit in
+    // the same place whatever the time's length and never cover the title.
+    Column {
+        id: metaCol
         anchors {
             verticalCenter: parent.verticalCenter
             right: parent.right
             rightMargin: Theme.horizontalPageMargin
         }
-        text: episodeItem.rowDownloading
-              ? (PodcastStore.downloadPercent >= 0
-                 ? qsTr("%1%").arg(PodcastStore.downloadPercent)
-                 : qsTr("…"))
-              : (completed ? PodcastStore.formatDuration(durationSec)
-                           // Only the loaded episode's row follows Player.position (live).
-                           : PodcastStore.formatProgress(
-                                 episodeItem.loadedInPlayer ? Player.position : positionMs,
-                                 episodeItem.loadedInPlayer && Player.duration > 0
-                                     ? Math.round(Player.duration / 1000) : durationSec))
-        color: episodeItem.rowDownloading ? Theme.highlightColor : Theme.secondaryColor
-        font.pixelSize: Theme.fontSizeSmall
-    }
 
-    Icon {
-        anchors {
-            right: metaLbl.left
-            rightMargin: Theme.paddingSmall
-            verticalCenter: parent.verticalCenter
-        }
-        visible: downloaded && !episodeItem.rowDownloading
-        source: "image://theme/icon-m-device-download"
-        opacity: 0.7
-    }
+        Row {
+            anchors.right: parent.right
+            spacing: Theme.paddingSmall
 
-    Icon {
-        anchors {
-            right: metaLbl.left
-            rightMargin: Theme.paddingSmall
-            verticalCenter: parent.verticalCenter
+            Icon {
+                visible: inQueue
+                // No icon-s-* playlist icon in the theme: scale the medium one.
+                source: "image://theme/icon-m-media-playlists"
+                width: Theme.iconSizeSmall
+                height: Theme.iconSizeSmall
+                sourceSize { width: Theme.iconSizeSmall; height: Theme.iconSizeSmall }
+                opacity: 0.7
+            }
+            Icon {
+                visible: downloaded && !episodeItem.rowDownloading
+                source: "image://theme/icon-s-device-download"
+                opacity: 0.7
+            }
+            Icon {
+                visible: episodeItem.rowDownloading
+                source: "image://theme/icon-s-cloud-download"
+                opacity: 0.9
+            }
         }
-        visible: episodeItem.rowDownloading
-        source: "image://theme/icon-m-cloud-download"
-        opacity: 0.9
-    }
 
-    Icon {
-        anchors {
-            right: metaLbl.left
-            rightMargin: Theme.paddingSmall
-            verticalCenter: parent.verticalCenter
+        Label {
+            id: metaLbl
+            anchors.right: parent.right
+            text: episodeItem.rowDownloading
+                  ? (PodcastStore.downloadPercent >= 0
+                     ? qsTr("%1%").arg(PodcastStore.downloadPercent)
+                     : qsTr("…"))
+                  : (completed ? PodcastStore.formatDuration(durationSec)
+                               // Only the loaded episode's row follows Player.position (live).
+                               : PodcastStore.formatProgress(
+                                     episodeItem.loadedInPlayer ? Player.position : positionMs,
+                                     episodeItem.loadedInPlayer && Player.duration > 0
+                                         ? Math.round(Player.duration / 1000) : durationSec))
+            color: episodeItem.rowDownloading ? Theme.highlightColor : Theme.secondaryColor
+            font.pixelSize: Theme.fontSizeSmall
         }
-        visible: inQueue && !downloaded && !episodeItem.rowDownloading
-        source: "image://theme/icon-m-media-playlists"
-        opacity: 0.7
     }
 
     ProgressBar {
