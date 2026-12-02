@@ -672,6 +672,7 @@ bool PodcastStore::isUsableLocalFile(const QString &path) const
 void PodcastStore::deleteDownload(int episodeId)
 {
     clearLocalPath(episodeId);
+    emit downloadStateChanged(); // lets EpisodeNotesPage re-check `downloaded`
     reloadEpisodeModels(); // ponytail: resets the list (jumps to top), see plan Phase 7
 }
 
@@ -769,13 +770,14 @@ void PodcastStore::downloadEpisode(int episodeId)
     m_downloadTargetPath = downloadsDir() + QLatin1Char('/') + safe + QStringLiteral(".part");
     QFile::remove(m_downloadTargetPath);
 
-    emit downloadStateChanged();
     emit downloadProgress(m_downloadEpisodeId, 0);
     setStatus(tr("Downloading “%1”…").arg(m_downloadTitle));
     reloadEpisodeModels();
 
     qWarning() << "Download start" << audioUrl << "-> dir" << downloadsDir();
     issueDownloadRequest(QUrl(audioUrl));
+    // After the request exists: `downloading()` checks m_downloadReply.
+    emit downloadStateChanged();
 }
 
 void PodcastStore::onDownloadMetaDataChanged()
