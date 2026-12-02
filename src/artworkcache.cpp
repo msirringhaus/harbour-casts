@@ -109,7 +109,7 @@ void ArtworkCache::prefetch(int feedId, const QString &remoteUrl)
     QNetworkRequest req;
     req.setUrl(QUrl(upgradeToHttps(remoteUrl)));
     req.setRawHeader("User-Agent",
-                     "Mozilla/5.0 (Mobile; Sailfish; rv:1.0) harbour-casts/1.1");
+                     "Mozilla/5.0 (Mobile; Sailfish; rv:1.0) harbour-casts/2.0");
     req.setRawHeader("Accept", "image/*,*/*;q=0.2");
 #if QT_VERSION >= QT_VERSION_CHECK(5, 6, 0)
     req.setAttribute(QNetworkRequest::FollowRedirectsAttribute, true);

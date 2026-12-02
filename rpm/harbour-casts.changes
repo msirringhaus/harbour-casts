@@ -1,3 +1,17 @@
+* Wed Dec 02 2026 Martin
+- v2.0.0: Tabbed main view (Subscriptions, Episodes, Queue)
+- Episodes tab: all episodes of all subscriptions, newest first
+- Queue as priority list: finished episodes leave the queue, top plays next;
+  Play next, Move to top, tap-to-place moving, played time and length
+- Tap opens show notes instead of playing; notes keep links and paragraphs,
+  can be copied, and offer play, queue and download actions
+- Lock screen and Bluetooth headset controls (MPRIS), cover play/pause and skip
+- Restore the last episode on app start
+- Delete single downloads or all played downloads
+- Settings: auto-queue downloads, auto-delete finished downloads
+- Lists keep their scroll position on updates; faster "Refresh all"
+- Fix cover art cache on restart, error notifications, theme icons
+
 * Fri Aug 07 2026 Open Source Developer
 - v1.1.5: Fix OPML import file picker and multi-feed subscribe queue
 - Follow redirects / validate cached cover art (HTTP Flickr covers)

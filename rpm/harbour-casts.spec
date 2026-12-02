@@ -1,7 +1,7 @@
 Name:       harbour-casts
 
 Summary:    Native podcast player for Sailfish OS
-Version:    1.1.5
+Version:    2.0.0
 Release:    1
 License:    BSD-3-Clause
 URL:        https://github.com/coagulalabs/harbour-casts
