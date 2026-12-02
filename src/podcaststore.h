@@ -143,6 +143,8 @@ private:
     QString normalizeFeedUrl(const QString &url) const;
     void fetchFeed(const QString &url, int existingFeedId = -1);
     void startNextFeedFetch();
+    bool checkNetworkAccess();
+    QString feedLabel(int feedId, const QString &url) const;
     void ingestFeed(const struct ParsedFeed &feed, int existingFeedId);
     void updateQueueCount();
     void reloadEpisodeModels();

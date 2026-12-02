@@ -1,6 +1,5 @@
 import QtQuick 2.0
 import Sailfish.Silica 1.0
-import Nemo.Notifications 1.0
 import harbour.casts 1.0
 import "../components"
 
@@ -11,35 +10,6 @@ Page {
     onStatusChanged: {
         if (status === PageStatus.Active)
             PodcastStore.loadEpisodes(PodcastStore.openFeedId)
-    }
-
-    Connections {
-        target: PodcastStore
-        onError: function(message) {
-            notification.summary = qsTr("Casts")
-            notification.body = message
-            notification.previewSummary = qsTr("Download failed")
-            notification.previewBody = message
-            notification.icon = "image://theme/icon-lock-warning"
-            notification.publish()
-        }
-        onDownloadFinished: function(episodeId, success) {
-            if (!success)
-                return
-            notification.summary = qsTr("Casts")
-            notification.body = qsTr("Episode downloaded")
-            notification.previewSummary = qsTr("Downloaded")
-            notification.previewBody = PodcastStore.statusMessage
-            notification.icon = "image://theme/icon-lock-installed"
-            notification.publish()
-        }
-    }
-
-    Notification {
-        id: notification
-        appName: qsTr("Casts")
-        appIcon: "image://theme/icon-m-cloud-download"
-        previewBody: ""
     }
 
     BusyIndicator {

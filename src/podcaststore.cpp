@@ -189,6 +189,19 @@ void PodcastStore::addFeed(const QString &url)
     fetchFeed(normalized);
 }
 
+// Podcast title for error messages; the URL for new subscriptions (no id yet).
+QString PodcastStore::feedLabel(int feedId, const QString &url) const
+{
+    if (feedId > 0) {
+        QSqlQuery q;
+        q.prepare(QStringLiteral("SELECT title FROM feeds WHERE id=?"));
+        q.addBindValue(feedId);
+        if (q.exec() && q.next() && !q.value(0).toString().isEmpty())
+            return q.value(0).toString();
+    }
+    return url;
+}
+
 void PodcastStore::refreshFeed(int feedId)
 {
     QSqlQuery q;
@@ -198,8 +211,20 @@ void PodcastStore::refreshFeed(int feedId)
     fetchFeed(q.value(0).toString(), feedId);
 }
 
+// Returns false (and shows a "No network connection" banner) when offline.
+// Batch fetches queue feeds one by one, so check once up front; otherwise
+// every feed would report "No network connection" on its own.
+bool PodcastStore::checkNetworkAccess()
+{
+    if (m_nam.networkAccessible() != QNetworkAccessManager::NotAccessible)
+        return true;
+    setError(tr("No network connection"));
+    return false;
+}
+
 void PodcastStore::refreshAll()
 {
+    if (!checkNetworkAccess()) return;
     QSqlQuery q(QStringLiteral("SELECT id FROM feeds ORDER BY title"));
     while (q.next())
         refreshFeed(q.value(0).toInt());
@@ -221,6 +246,11 @@ void PodcastStore::startNextFeedFetch()
 {
     if (m_feedReply)
         return;
+
+    // Single refresh/subscribe while offline, or network lost mid-run:
+    // drop the rest of the queue with one error.
+    if (!m_feedFetchQueue.isEmpty() && !checkNetworkAccess())
+        m_feedFetchQueue.clear();
 
     if (m_feedFetchQueue.isEmpty()) {
         m_feedFetchTotal = 0;
@@ -264,14 +294,14 @@ void PodcastStore::onFeedReplyFinished()
 
     if (reply->error() != QNetworkReply::NoError) {
         qWarning() << "Feed fetch failed:" << url << reply->errorString();
-        setError(tr("Feed fetch failed: %1").arg(reply->errorString()));
+        setError(tr("Refresh failed: %1 (%2)").arg(feedLabel(feedId, url), reply->errorString()));
         startNextFeedFetch();
         return;
     }
 
     const QByteArray body = reply->readAll();
     if (body.isEmpty()) {
-        setError(tr("Feed returned no data"));
+        setError(tr("Refresh failed: %1 (no data)").arg(feedLabel(feedId, url)));
         startNextFeedFetch();
         return;
     }
@@ -279,7 +309,8 @@ void PodcastStore::onFeedReplyFinished()
     ParsedFeed feed;
     if (!FeedParser::parseRss(body, url, &feed)) {
         qWarning() << "Feed parse failed:" << url << "bytes" << body.size();
-        setError(tr("Could not parse feed (got %1 bytes)").arg(body.size()));
+        setError(tr("Refresh failed: %1 (not a podcast feed, %2 bytes)")
+                     .arg(feedLabel(feedId, url)).arg(body.size()));
         startNextFeedFetch();
         return;
     }
@@ -416,6 +447,7 @@ void PodcastStore::importOpmlFile(const QString &pathOrUrl)
         emit error(tr("No subscriptions found in OPML"));
         return;
     }
+    if (!checkNetworkAccess()) return;
     setStatus(tr("Importing %1 feeds…").arg(outlines.size()));
     for (const OpmlOutline &o : outlines) {
         if (!o.xmlUrl.trimmed().isEmpty())

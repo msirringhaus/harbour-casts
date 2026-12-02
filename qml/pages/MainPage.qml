@@ -1,7 +1,6 @@
 import QtQuick 2.0
 import Sailfish.Silica 1.0
 import Sailfish.Silica.private 1.0
-import Nemo.Notifications 1.0
 import harbour.casts 1.0
 import "../components"
 
@@ -11,10 +10,6 @@ Page {
 
     Connections {
         target: PodcastStore
-        onError: function(message) {
-            notification.text = message;
-            notification.publish();
-        }
         onQueueChanged: tabModel.setProperty(2, "count", PodcastStore.queueCount)
     }
 
@@ -26,12 +21,6 @@ Page {
     }
 
     Component.onCompleted: tabModel.setProperty(2, "count", PodcastStore.queueCount)
-
-    Notification {
-        id: notification
-        appIcon: "image://theme/icon-m-browser-alert"
-        previewBody: ""
-    }
 
     TabView {
         id: tabView
