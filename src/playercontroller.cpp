@@ -2,6 +2,7 @@
 
 #include "podcaststore.h"
 
+#include <QAudio>
 #include <QDateTime>
 #include <QMediaContent>
 #include <QSettings>
@@ -12,6 +13,10 @@
 PlayerController::PlayerController(QObject *parent)
     : QObject(parent)
 {
+    // Tag the stream as media playback for the system audio policy
+    // (media/headset key routing). Needs Qt >= 5.6.
+    m_player.setAudioRole(QAudio::MusicRole);
+
     m_positionTimer.setInterval(3000);
     connect(&m_positionTimer, &QTimer::timeout, this, &PlayerController::onPositionTick);
     connect(&m_player, &QMediaPlayer::positionChanged, this, &PlayerController::positionChanged);
