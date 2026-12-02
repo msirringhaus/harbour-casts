@@ -297,20 +297,24 @@ void PodcastStore::ingestFeed(const ParsedFeed &feed, int existingFeedId)
     const bool initialImport = existingFeedId < 0;
     const int importLimit = initialImport ? 100 : feed.episodes.size();
     int imported = 0;
+    // One transaction for the whole feed: otherwise SQLite syncs to flash after
+    // every row, which froze the UI during "Refresh all". Prepare once, too.
+    QSqlDatabase db = QSqlDatabase::database();
+    db.transaction();
+    q.prepare(QStringLiteral(
+        "INSERT INTO episodes"
+        " (feed_id, guid, title, audio_url, duration_sec, pub_date, description)"
+        " VALUES (?, ?, ?, ?, ?, ?, ?)"
+        " ON CONFLICT(feed_id, guid) DO UPDATE SET"
+        " title=excluded.title,"
+        " audio_url=excluded.audio_url,"
+        " duration_sec=excluded.duration_sec,"
+        " pub_date=excluded.pub_date,"
+        " description=CASE WHEN length(excluded.description)>0"
+        " THEN excluded.description ELSE episodes.description END"));
     for (const ParsedEpisode &ep : feed.episodes) {
         if (ep.audioUrl.isEmpty()) continue;
         if (imported >= importLimit) break;
-        q.prepare(QStringLiteral(
-            "INSERT INTO episodes"
-            " (feed_id, guid, title, audio_url, duration_sec, pub_date, description)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?)"
-            " ON CONFLICT(feed_id, guid) DO UPDATE SET"
-            " title=excluded.title,"
-            " audio_url=excluded.audio_url,"
-            " duration_sec=excluded.duration_sec,"
-            " pub_date=excluded.pub_date,"
-            " description=CASE WHEN length(excluded.description)>0"
-            " THEN excluded.description ELSE episodes.description END"));
         q.addBindValue(feedId);
         q.addBindValue(ep.guid);
         q.addBindValue(ep.title);
@@ -321,6 +325,7 @@ void PodcastStore::ingestFeed(const ParsedFeed &feed, int existingFeedId)
         q.exec();
         ++imported;
     }
+    db.commit();
 
     m_subscriptions->reload();
     reloadEpisodeModels();
