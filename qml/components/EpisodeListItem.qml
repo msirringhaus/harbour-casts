@@ -113,7 +113,7 @@ ListItem {
             verticalCenter: parent.verticalCenter
         }
         visible: downloaded && !episodeItem.rowDownloading
-        source: "image://theme/icon-m-download"
+        source: "image://theme/icon-m-device-download"
         opacity: 0.7
     }
 
@@ -135,7 +135,7 @@ ListItem {
             verticalCenter: parent.verticalCenter
         }
         visible: inQueue && !downloaded && !episodeItem.rowDownloading
-        source: "image://theme/icon-m-playlist"
+        source: "image://theme/icon-m-media-playlists"
         opacity: 0.7
     }
 

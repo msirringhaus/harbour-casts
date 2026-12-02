@@ -66,7 +66,7 @@ Page {
                     Icon {
                         id: backIcon
                         anchors.centerIn: parent
-                        source: "image://theme/icon-m-backward"
+                        source: "image://theme/icon-m-10s-back"
                     }
                     MouseArea {
                         anchors.fill: parent
@@ -94,7 +94,7 @@ Page {
                     Icon {
                         id: fwdIcon
                         anchors.centerIn: parent
-                        source: "image://theme/icon-m-forward"
+                        source: "image://theme/icon-m-10s-forward"
                     }
                     MouseArea {
                         anchors.fill: parent

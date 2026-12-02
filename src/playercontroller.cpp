@@ -125,12 +125,12 @@ void PlayerController::seek(int positionMs)
 
 void PlayerController::skipForward()
 {
-    seek(qMin<qint64>(m_player.position() + 30000, m_player.duration()));
+    seek(qMin<qint64>(m_player.position() + 10000, m_player.duration()));
 }
 
 void PlayerController::skipBackward()
 {
-    seek(qMax<qint64>(m_player.position() - 15000, 0));
+    seek(qMax<qint64>(m_player.position() - 10000, 0));
 }
 
 void PlayerController::setPlaybackRate(qreal rate)
