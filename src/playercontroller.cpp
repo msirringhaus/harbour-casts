@@ -4,6 +4,8 @@
 
 #include <QDateTime>
 #include <QMediaContent>
+#include <QSettings>
+#include <QStandardPaths>
 #include <QSqlQuery>
 #include <QUrl>
 
@@ -22,6 +24,49 @@ PlayerController::PlayerController(QObject *parent)
 
     m_sleepTicker.setInterval(1000);
     connect(&m_sleepTicker, &QTimer::timeout, this, &PlayerController::onSleepTick);
+}
+
+namespace {
+// Plain INI next to casts.db; a settings page can reuse it (other sections).
+QString statePath()
+{
+    return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)
+           + QStringLiteral("/state.ini");
+}
+} // namespace
+
+void PlayerController::setStore(PodcastStore *store)
+{
+    m_store = store;
+    restoreLastEpisode();
+}
+
+void PlayerController::setLastEpisodeId(int episodeId)
+{
+    QSettings s(statePath(), QSettings::IniFormat);
+    if (episodeId > 0)
+        s.setValue(QStringLiteral("state/lastEpisodeId"), episodeId);
+    else
+        s.remove(QStringLiteral("state/lastEpisodeId"));
+}
+
+// Show the last episode paused after an app restart. Downloaded: load the file
+// and seek to the saved position. Streamed: metadata only (no network until Play).
+void PlayerController::restoreLastEpisode()
+{
+    if (!m_store || m_episodeId > 0) return;
+    QSettings s(statePath(), QSettings::IniFormat);
+    const int id = s.value(QStringLiteral("state/lastEpisodeId")).toInt();
+    if (id <= 0 || m_store->episodeTitle(id).isEmpty()) return; // gone (feed removed)
+
+    loadEpisodeMetadata(id);
+    m_resumePositionMs = m_store->episodePositionMs(id);
+    const QString local = m_store->episodeLocalPath(id);
+    if (!local.isEmpty()) {
+        m_pendingSeekMs = m_resumePositionMs;
+        m_player.setMedia(QMediaContent(QUrl::fromLocalFile(local)));
+    }
+    emit playbackChanged();
 }
 
 void PlayerController::loadEpisodeMetadata(int episodeId)
@@ -56,6 +101,8 @@ void PlayerController::playEpisode(int episodeId)
     if (!source.isValid()) return;
 
     loadEpisodeMetadata(episodeId);
+    setLastEpisodeId(episodeId);
+    m_pendingSeekMs = 0;
 
     m_player.setMedia(QMediaContent(source));
 
@@ -195,6 +242,12 @@ void PlayerController::onPositionTick()
 void PlayerController::saveProgress()
 {
     if (!m_store || m_episodeId <= 0) return;
+    // No (usable) media yet, e.g. a restored streamed episode: position() is 0
+    // and would overwrite the saved position.
+    const QMediaPlayer::MediaStatus st = m_player.mediaStatus();
+    if (st == QMediaPlayer::NoMedia || st == QMediaPlayer::LoadingMedia
+        || st == QMediaPlayer::InvalidMedia)
+        return;
     const int pos = m_player.position();
     const int dur = m_player.duration();
     m_resumePositionMs = pos;
@@ -205,19 +258,26 @@ void PlayerController::saveProgress()
 
 void PlayerController::onMediaStatusChanged(QMediaPlayer::MediaStatus status)
 {
-    if (status == QMediaPlayer::LoadedMedia || status == QMediaPlayer::BufferedMedia)
+    if (status == QMediaPlayer::LoadedMedia || status == QMediaPlayer::BufferedMedia) {
         applyPlaybackRate();
-    else if (status == QMediaPlayer::EndOfMedia) {
+        if (m_pendingSeekMs > 0) { // restored download: show saved position
+            m_player.setPosition(m_pendingSeekMs);
+            m_pendingSeekMs = 0;
+            emit positionChanged();
+        }
+    } else if (status == QMediaPlayer::EndOfMedia) {
         saveProgress();
         emit episodeFinished();
         if (!m_store || m_episodeId <= 0) return;
         m_store->markCompleted(m_episodeId, true);
         m_store->removeFromQueue(m_episodeId);
         const int next = m_store->firstQueuedEpisode();
-        if (next > 0)
+        if (next > 0) {
             playEpisode(next);
-        else
+        } else {
             stop();
+            setLastEpisodeId(0); // don't restore a finished episode on next start
+        }
     }
 }
 

@@ -35,7 +35,7 @@ public:
     int sleepMinutes() const { return m_sleepMinutes; }
     int sleepRemainingSec() const;
 
-    void setStore(PodcastStore *store) { m_store = store; }
+    void setStore(PodcastStore *store); // also restores the last episode
 
     Q_INVOKABLE void playEpisode(int episodeId);
     Q_INVOKABLE void togglePlay();
@@ -67,6 +67,8 @@ private:
     void saveProgress();
     void loadEpisodeMetadata(int episodeId);
     void applyPlaybackRate();
+    void restoreLastEpisode();
+    void setLastEpisodeId(int episodeId);
 
     PodcastStore *m_store = nullptr;
     QMediaPlayer m_player;
@@ -76,6 +78,7 @@ private:
     qint64 m_sleepEndsAtMs = 0;
     int m_episodeId = 0;
     int m_resumePositionMs = 0;
+    int m_pendingSeekMs = 0; // seek once media is loaded (restore)
     QString m_title;
     QString m_feedTitle;
     qreal m_playbackRate = 1.0;
