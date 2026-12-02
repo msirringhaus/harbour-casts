@@ -445,6 +445,24 @@ QString PodcastStore::episodeTitle(int episodeId) const
     return q.exec() && q.next() ? q.value(0).toString() : QString();
 }
 
+// Snapshot for EpisodeNotesPage: feed title, length, saved position, played.
+QVariantMap PodcastStore::episodeInfo(int episodeId) const
+{
+    QVariantMap info;
+    QSqlQuery q;
+    q.prepare(QStringLiteral(
+        "SELECT f.title, e.duration_sec, e.position_ms, e.completed"
+        " FROM episodes e JOIN feeds f ON f.id=e.feed_id WHERE e.id=?"));
+    q.addBindValue(episodeId);
+    if (q.exec() && q.next()) {
+        info.insert(QStringLiteral("feedTitle"), q.value(0).toString());
+        info.insert(QStringLiteral("durationSec"), q.value(1).toInt());
+        info.insert(QStringLiteral("positionMs"), q.value(2).toInt());
+        info.insert(QStringLiteral("completed"), q.value(3).toInt() != 0);
+    }
+    return info;
+}
+
 QString PodcastStore::episodeDescription(int episodeId) const
 {
     QSqlQuery q;
@@ -976,6 +994,14 @@ void PodcastStore::clearQueue()
     m_episodes->clearInQueue();
     m_allEpisodes->clearInQueue();
     updateQueueCount();
+}
+
+bool PodcastStore::isQueued(int episodeId) const
+{
+    QSqlQuery q;
+    q.prepare(QStringLiteral("SELECT 1 FROM queue WHERE episode_id=?"));
+    q.addBindValue(episodeId);
+    return q.exec() && q.next();
 }
 
 // Queue is a priority list: the top entry always plays next.

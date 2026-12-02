@@ -10,6 +10,20 @@ Page {
         anchors.fill: parent
         contentHeight: column.height + Theme.paddingLarge
 
+        PullDownMenu {
+            id: playerMenu
+            // queueCount in the binding: re-evaluate on every queue change
+            property bool queued: PodcastStore.queueCount >= 0
+                                  && PodcastStore.isQueued(Player.episodeId)
+            enabled: Player.episodeId > 0
+            visible: enabled
+            MenuItem {
+                text: playerMenu.queued ? qsTr("Remove from queue") : qsTr("Add to queue")
+                onClicked: playerMenu.queued ? PodcastStore.removeFromQueue(Player.episodeId)
+                                         : PodcastStore.addToQueue(Player.episodeId)
+            }
+        }
+
         Column {
             id: column
             width: page.width
@@ -103,53 +117,6 @@ Page {
                 }
             }
 
-            SectionHeader { text: qsTr("Speed") }
-
-            Repeater {
-                model: [0.75, 1.0, 1.25, 1.5, 1.75, 2.0]
-                delegate: BackgroundItem {
-                    width: page.width
-                    height: Theme.itemSizeSmall
-                    onClicked: Player.setPlaybackRate(modelData)
-                    Label {
-                        x: Theme.horizontalPageMargin
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: modelData.toFixed(2) + "×"
-                        color: Math.abs(Player.playbackRate - modelData) < 0.01
-                            ? Theme.highlightColor : Theme.primaryColor
-                        font.bold: Math.abs(Player.playbackRate - modelData) < 0.01
-                    }
-                }
-            }
-
-            SectionHeader {
-                text: Player.sleepRemainingSec > 0
-                    ? qsTr("Sleep timer · %1 remaining").arg(Player.formatTime(Player.sleepRemainingSec * 1000))
-                    : qsTr("Sleep timer")
-            }
-
-            Repeater {
-                model: [
-                    { label: qsTr("Off"), min: 0 },
-                    { label: qsTr("15 min"), min: 15 },
-                    { label: qsTr("30 min"), min: 30 },
-                    { label: qsTr("45 min"), min: 45 },
-                    { label: qsTr("60 min"), min: 60 }
-                ]
-                delegate: BackgroundItem {
-                    width: page.width
-                    height: Theme.itemSizeSmall
-                    onClicked: Player.setSleepMinutes(modelData.min)
-                    Label {
-                        x: Theme.horizontalPageMargin
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: modelData.label
-                        color: Player.sleepMinutes === modelData.min
-                            ? Theme.highlightColor : Theme.primaryColor
-                    }
-                }
-            }
-
             SectionHeader { text: qsTr("Show notes") }
 
             BackgroundItem {
@@ -176,11 +143,53 @@ Page {
                 }
             }
 
-            Button {
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: qsTr("Add to queue")
-                enabled: Player.episodeId > 0
-                onClicked: PodcastStore.addToQueue(Player.episodeId)
+            ComboBox {
+                id: speedBox
+                property var rates: [0.75, 1.0, 1.25, 1.5, 1.75, 2.0]
+                width: parent.width
+                label: qsTr("Speed")
+                menu: ContextMenu {
+                    Repeater {
+                        model: speedBox.rates
+                        MenuItem {
+                            text: modelData.toFixed(2) + "×"
+                            onClicked: Player.setPlaybackRate(modelData)
+                        }
+                    }
+                }
+                // Set once: ComboBox overwrites currentIndex on selection, and
+                // speed only changes from here.
+                Component.onCompleted: {
+                    for (var i = 0; i < rates.length; ++i)
+                        if (Math.abs(Player.playbackRate - rates[i]) < 0.01)
+                            currentIndex = i;
+                }
+            }
+
+            ComboBox {
+                id: sleepBox
+                property var minutes: [0, 15, 30, 45, 60]
+                function sync() { currentIndex = Math.max(0, minutes.indexOf(Player.sleepMinutes)); }
+                width: parent.width
+                label: qsTr("Sleep timer")
+                description: Player.sleepRemainingSec > 0
+                    ? qsTr("%1 remaining").arg(Player.formatTime(Player.sleepRemainingSec * 1000))
+                    : ""
+                menu: ContextMenu {
+                    Repeater {
+                        model: sleepBox.minutes
+                        MenuItem {
+                            text: modelData === 0 ? qsTr("Off") : qsTr("%1 min").arg(modelData)
+                            onClicked: Player.setSleepMinutes(modelData)
+                        }
+                    }
+                }
+                Component.onCompleted: sync()
+                // The timer resets itself to 0 when it fires.
+                Connections {
+                    target: Player
+                    onSleepMinutesChanged: sleepBox.sync()
+                }
             }
 
             Item { width: 1; height: Theme.paddingLarge }

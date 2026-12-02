@@ -43,22 +43,31 @@ SilicaListView {
     }
 
     delegate: ListItem {
+        id: queueItem
+        property bool current: Player.active && modelData.episodeId === Player.episodeId
+
         width: list.width
         contentHeight: Theme.itemSizeMedium
+        // Tap never interrupts playback: open notes (or the player if this one plays).
         onClicked: {
-            Player.playEpisode(modelData.episodeId);
-            pageStack.push(Qt.resolvedUrl("../pages/PlayerPage.qml"));
+            if (current) {
+                pageStack.push(Qt.resolvedUrl("../pages/PlayerPage.qml"));
+            } else {
+                PodcastStore.openEpisodeNotes(modelData.episodeId);
+                pageStack.push(Qt.resolvedUrl("../pages/EpisodeNotesPage.qml"));
+            }
         }
 
         Column {
             anchors.verticalCenter: parent.verticalCenter
             x: Theme.horizontalPageMargin
             width: parent.width - 2 * Theme.horizontalPageMargin
+                   - (playingIcon.visible ? playingIcon.width + Theme.paddingMedium : 0)
 
             Label {
                 width: parent.width
                 text: modelData.title
-                color: Theme.primaryColor
+                color: queueItem.current ? Theme.highlightColor : Theme.primaryColor
                 font.pixelSize: Theme.fontSizeMedium
                 maximumLineCount: 1
                 truncationMode: TruncationMode.Fade
@@ -67,11 +76,23 @@ SilicaListView {
             Label {
                 width: parent.width
                 text: modelData.feedTitle
-                color: Theme.secondaryColor
+                color: queueItem.current ? Theme.secondaryHighlightColor : Theme.secondaryColor
                 font.pixelSize: Theme.fontSizeExtraSmall
                 maximumLineCount: 1
                 truncationMode: TruncationMode.Fade
             }
+        }
+
+        Icon {
+            id: playingIcon
+            visible: queueItem.current
+            anchors {
+                right: parent.right
+                rightMargin: Theme.horizontalPageMargin
+                verticalCenter: parent.verticalCenter
+            }
+            source: Player.playing ? "image://theme/icon-m-play" : "image://theme/icon-m-pause"
+            highlighted: true
         }
     }
 

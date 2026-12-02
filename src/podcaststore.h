@@ -5,6 +5,7 @@
 #include <QNetworkAccessManager>
 #include <QString>
 #include <QVariantList>
+#include <QVariantMap>
 #include <QVector>
 
 class EpisodesModel;
@@ -72,6 +73,7 @@ public:
     Q_INVOKABLE void loadMoreEpisodes();
     Q_INVOKABLE int feedIdForEpisode(int episodeId) const;
     Q_INVOKABLE QString episodeTitle(int episodeId) const;
+    Q_INVOKABLE QVariantMap episodeInfo(int episodeId) const;
     Q_INVOKABLE QString episodeDescription(int episodeId) const;
     Q_INVOKABLE QString episodeAudioUrl(int episodeId) const;
     Q_INVOKABLE QString episodeLocalPath(int episodeId) const;
@@ -86,6 +88,7 @@ public:
     Q_INVOKABLE void removeFromQueue(int episodeId);
     Q_INVOKABLE void clearQueue();
     int firstQueuedEpisode() const;
+    Q_INVOKABLE bool isQueued(int episodeId) const;
     Q_INVOKABLE QVariantList queueItems() const;
     Q_INVOKABLE QString formatDuration(int seconds) const;
     Q_INVOKABLE QString formatRelativeDate(qint64 epoch) const;

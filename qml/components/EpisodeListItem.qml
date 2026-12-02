@@ -17,10 +17,10 @@ ListItem {
 
     menu: ContextMenu {
         MenuItem {
-            text: qsTr("Show notes")
+            text: qsTr("Play")
             onClicked: {
-                PodcastStore.openEpisodeNotes(episodeId);
-                pageStack.push(Qt.resolvedUrl("../pages/EpisodeNotesPage.qml"));
+                Player.playEpisode(episodeId);
+                pageStack.push(Qt.resolvedUrl("../pages/PlayerPage.qml"));
             }
         }
         MenuItem {
@@ -54,9 +54,14 @@ ListItem {
         }
     }
 
+    // Tap never interrupts playback: open notes (or the player if this one plays).
     onClicked: {
-        Player.playEpisode(episodeId);
-        pageStack.push(Qt.resolvedUrl("../pages/PlayerPage.qml"));
+        if (Player.active && Player.episodeId === episodeId) {
+            pageStack.push(Qt.resolvedUrl("../pages/PlayerPage.qml"));
+        } else {
+            PodcastStore.openEpisodeNotes(episodeId);
+            pageStack.push(Qt.resolvedUrl("../pages/EpisodeNotesPage.qml"));
+        }
     }
 
     Label {

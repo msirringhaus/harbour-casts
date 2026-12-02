@@ -6,9 +6,46 @@ Page {
     id: page
     allowedOrientations: Orientation.All
 
+    readonly property int episodeId: PodcastStore.openEpisodeId
+    readonly property bool isPlaying: Player.active && Player.episodeId === episodeId
+    // Snapshot: nothing changes the episode while this page is open, except
+    // the playing one, which uses live Player values below.
+    property var info: PodcastStore.episodeInfo(episodeId)
+    // queueCount in the binding: re-evaluate on every queue change
+    readonly property bool queued: PodcastStore.queueCount >= 0 && PodcastStore.isQueued(episodeId)
+
+    function infoText() {
+        var durSec = isPlaying && Player.duration > 0 ? Math.round(Player.duration / 1000)
+                                                      : (info.durationSec || 0);
+        var posMs = isPlaying ? Player.position : (info.positionMs || 0);
+        var dur = PodcastStore.formatDuration(durSec);
+        if (info.completed && !isPlaying)
+            return qsTr("%1 · Played").arg(dur);
+        if (posMs > 0)
+            return PodcastStore.formatDuration(Math.floor(posMs / 1000)) + " / " + dur;
+        return dur;
+    }
+
     SilicaFlickable {
         anchors.fill: parent
         contentHeight: column.height + Theme.paddingLarge
+
+        PullDownMenu {
+            MenuItem {
+                text: page.queued ? qsTr("Remove from queue") : qsTr("Add to queue")
+                onClicked: page.queued ? PodcastStore.removeFromQueue(page.episodeId)
+                                       : PodcastStore.addToQueue(page.episodeId)
+            }
+            MenuItem {
+                text: page.isPlaying ? qsTr("Now playing") : qsTr("Play")
+                onClicked: {
+                    if (!page.isPlaying)
+                        Player.playEpisode(page.episodeId);
+                    // replace: Back returns to the list, no player stacked on notes
+                    pageStack.replace(Qt.resolvedUrl("PlayerPage.qml"));
+                }
+            }
+        }
 
         Column {
             id: column
@@ -19,7 +56,18 @@ Page {
                 title: PodcastStore.openEpisodeTitle.length > 0
                     ? PodcastStore.openEpisodeTitle
                     : qsTr("Show notes")
+                description: page.info.feedTitle || ""
                 wrapMode: Text.Wrap
+                descriptionWrapMode: Text.Wrap
+            }
+
+            Label {
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                horizontalAlignment: Text.AlignRight
+                color: Theme.secondaryHighlightColor
+                font.pixelSize: Theme.fontSizeSmall
+                text: page.infoText()
             }
 
             Label {
@@ -28,7 +76,7 @@ Page {
                 wrapMode: Text.WordWrap
                 color: Theme.primaryColor
                 font.pixelSize: Theme.fontSizeMedium
-                text: PodcastStore.episodeDescription(PodcastStore.openEpisodeId)
+                text: PodcastStore.episodeDescription(page.episodeId)
             }
 
             Item { width: 1; height: Theme.paddingLarge }
