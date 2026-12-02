@@ -70,7 +70,8 @@ private slots:
 
 private:
     void setLoading(bool loading);
-    void startLoad();
+    void startLoad(bool clear = false);
+    void applyRows(const QVector<EpisodeRow> &rows);
 
     QString m_dbPath;
     int m_feedId = 0; // 0 = all feeds

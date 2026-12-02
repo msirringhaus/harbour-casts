@@ -416,6 +416,10 @@ void PodcastStore::openFeed(int feedId)
     m_openFeedTitle = title;
     if (changed)
         emit openFeedChanged();
+    // Start now (before EpisodesPage is pushed): a different feed clears the
+    // list immediately, so the page never shows the previous feed's episodes.
+    if (feedId > 0)
+        m_episodes->loadFeed(feedId);
 }
 
 void PodcastStore::openEpisodeNotes(int episodeId)
@@ -524,6 +528,9 @@ void PodcastStore::markCompleted(int episodeId, bool completed)
     q.addBindValue(episodeId);
     q.exec();
     reloadEpisodeModels();
+    // Causes full reset of Subscriptions-page (Subscriptions jumps to top, artwork reloads from
+    // the local cache), but it also updates the unplayed-counter.
+    m_subscriptions->reload(); // unplayed counts
 }
 
 void PodcastStore::savePosition(int episodeId, int positionMs)
@@ -673,7 +680,7 @@ void PodcastStore::deleteDownload(int episodeId)
 {
     clearLocalPath(episodeId);
     emit downloadStateChanged(); // lets EpisodeNotesPage re-check `downloaded`
-    reloadEpisodeModels(); // ponytail: resets the list (jumps to top), see plan Phase 7
+    reloadEpisodeModels();
 }
 
 void PodcastStore::clearLocalPath(int episodeId)
