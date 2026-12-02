@@ -6,6 +6,8 @@ SilicaListView {
     id: list
 
     property int topEpisodeId: 0
+    // Move mode: episode being moved (0 = off). Tap a row to put it there.
+    property int movingId: 0
     // Where an episode must go to play next: below the playing episode if it's
     // at the top (it gets removed when it finishes), otherwise the top.
     readonly property int nextIndex: Player.active && topEpisodeId === Player.episodeId ? 1 : 0
@@ -38,6 +40,8 @@ SilicaListView {
             }
         }
         topEpisodeId = items.length > 0 ? items[0].episodeId : 0;
+        if (movingId > 0 && ids.indexOf(movingId) < 0)
+            movingId = 0; // moving episode left the queue (finished, removed)
     }
 
     Connections {
@@ -51,6 +55,11 @@ SilicaListView {
     model: queueModel
 
     PullDownMenu {
+        MenuItem {
+            visible: list.movingId > 0
+            text: qsTr("Cancel move")
+            onClicked: list.movingId = 0
+        }
         MenuItem {
             text: qsTr("Clear queue")
             enabled: list.count > 0
@@ -72,39 +81,57 @@ SilicaListView {
     delegate: ListItem {
         id: queueItem
         property bool current: Player.active && model.episodeId === Player.episodeId
+        property bool moving: list.movingId === model.episodeId
 
         width: list.width
         contentHeight: Theme.itemSizeMedium
+        highlighted: down || menuOpen || moving
+        // No long-press menu while moving.
+        menu: list.movingId === 0 ? rowMenu : null
 
-        menu: ContextMenu {
-            MenuItem {
-                text: queueItem.current ? qsTr("Now playing") : qsTr("Play")
-                onClicked: {
-                    if (!queueItem.current)
-                        Player.playEpisode(model.episodeId);
-                    pageStack.push(Qt.resolvedUrl("../pages/PlayerPage.qml"));
+        Component {
+            id: rowMenu
+            ContextMenu {
+                MenuItem {
+                    text: queueItem.current ? qsTr("Now playing") : qsTr("Play")
+                    onClicked: {
+                        if (!queueItem.current)
+                            Player.playEpisode(model.episodeId);
+                        pageStack.push(Qt.resolvedUrl("../pages/PlayerPage.qml"));
+                    }
                 }
-            }
-            MenuItem {
-                // Playing row: "Move to top" (then nextIndex becomes 1 by itself).
-                visible: queueItem.current ? index > 0 : index !== list.nextIndex
-                text: queueItem.current ? qsTr("Move to top") : qsTr("Play next")
-                onClicked: PodcastStore.moveQueueItem(model.episodeId,
-                                                      queueItem.current ? 0 : list.nextIndex)
-            }
-            MenuItem {
-                text: qsTr("Remove from queue")
-                onClicked: {
-                    var id = model.episodeId;
-                    queueItem.remorseAction(qsTr("Removing from queue"),
-                                            function() { PodcastStore.removeFromQueue(id); });
+                MenuItem {
+                    // Playing row: "Move to top" (then nextIndex becomes 1 by itself).
+                    visible: queueItem.current ? index > 0 : index !== list.nextIndex
+                    text: queueItem.current ? qsTr("Move to top") : qsTr("Play next")
+                    onClicked: PodcastStore.moveQueueItem(model.episodeId,
+                                                          queueItem.current ? 0 : list.nextIndex)
+                }
+                MenuItem {
+                    visible: list.count > 1
+                    text: qsTr("Move")
+                    onClicked: list.movingId = model.episodeId
+                }
+                MenuItem {
+                    text: qsTr("Remove from queue")
+                    onClicked: {
+                        var id = model.episodeId;
+                        queueItem.remorseAction(qsTr("Removing from queue"),
+                                                function() { PodcastStore.removeFromQueue(id); });
+                    }
                 }
             }
         }
 
         // Tap never interrupts playback: open notes (or the player if this one plays).
         onClicked: {
-            if (current) {
+            if (list.movingId > 0) {
+                // Tap the moving row = cancel; any other row = put it there
+                // (lands after it when moving down, before it when moving up).
+                if (!moving)
+                    PodcastStore.moveQueueItem(list.movingId, index);
+                list.movingId = 0;
+            } else if (current) {
                 pageStack.push(Qt.resolvedUrl("../pages/PlayerPage.qml"));
             } else {
                 PodcastStore.openEpisodeNotes(model.episodeId);
@@ -122,7 +149,7 @@ SilicaListView {
             Label {
                 width: parent.width
                 text: model.title
-                color: queueItem.current ? Theme.highlightColor : Theme.primaryColor
+                color: queueItem.current || queueItem.moving ? Theme.highlightColor : Theme.primaryColor
                 font.pixelSize: Theme.fontSizeMedium
                 maximumLineCount: 1
                 truncationMode: TruncationMode.Fade
@@ -130,8 +157,8 @@ SilicaListView {
 
             Label {
                 width: parent.width
-                text: model.feedTitle
-                color: queueItem.current ? Theme.secondaryHighlightColor : Theme.secondaryColor
+                text: queueItem.moving ? qsTr("Tap where to put it") : model.feedTitle
+                color: queueItem.current || queueItem.moving ? Theme.secondaryHighlightColor : Theme.secondaryColor
                 font.pixelSize: Theme.fontSizeExtraSmall
                 maximumLineCount: 1
                 truncationMode: TruncationMode.Fade
