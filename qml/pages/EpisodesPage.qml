@@ -95,17 +95,14 @@ Page {
 
         delegate: EpisodeListItem {}
 
-        footer: BackgroundItem {
-            width: list.width
-            height: Theme.itemSizeMedium
-            visible: PodcastStore.episodesHasMore && !PodcastStore.episodesLoading
-            onClicked: PodcastStore.loadMoreEpisodes()
-
-            Label {
-                anchors.centerIn: parent
-                text: qsTr("Load more")
-                color: Theme.highlightColor
-                font.pixelSize: Theme.fontSizeMedium
+        // Same as the Episodes tab (AllEpisodesView).
+        PushUpMenu {
+            visible: list.model.hasMore
+            busy: list.model.loading
+            MenuItem {
+                text: qsTr("Load older episodes")
+                enabled: !list.model.loading
+                onClicked: list.model.loadMore()
             }
         }
 
