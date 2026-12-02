@@ -1024,7 +1024,8 @@ QVariantList PodcastStore::queueItems() const
 {
     QVariantList items;
     QSqlQuery q(QStringLiteral(
-        "SELECT e.id, e.title, f.title FROM queue q"
+        "SELECT e.id, e.title, f.title, e.duration_sec, e.position_ms, e.completed"
+        " FROM queue q"
         " JOIN episodes e ON e.id=q.episode_id"
         " JOIN feeds f ON f.id=e.feed_id"
         " ORDER BY q.sort_order"));
@@ -1033,9 +1034,19 @@ QVariantList PodcastStore::queueItems() const
         row.insert(QStringLiteral("episodeId"), q.value(0).toInt());
         row.insert(QStringLiteral("title"), q.value(1).toString());
         row.insert(QStringLiteral("feedTitle"), q.value(2).toString());
+        row.insert(QStringLiteral("durationSec"), q.value(3).toInt());
+        row.insert(QStringLiteral("positionMs"), q.value(4).toInt());
+        row.insert(QStringLiteral("completed"), q.value(5).toInt() != 0);
         items.append(row);
     }
     return items;
+}
+
+// "12:45 / 42:00" when started, otherwise just the length.
+QString PodcastStore::formatProgress(int positionMs, int durationSec) const
+{
+    if (positionMs <= 0) return formatDuration(durationSec);
+    return formatDuration(positionMs / 1000) + QStringLiteral(" / ") + formatDuration(durationSec);
 }
 
 QString PodcastStore::formatDuration(int seconds) const

@@ -111,7 +111,12 @@ ListItem {
               ? (PodcastStore.downloadPercent >= 0
                  ? qsTr("%1%").arg(PodcastStore.downloadPercent)
                  : qsTr("…"))
-              : PodcastStore.formatDuration(durationSec)
+              : (completed ? PodcastStore.formatDuration(durationSec)
+                           // Only the loaded episode's row follows Player.position (live).
+                           : PodcastStore.formatProgress(
+                                 episodeItem.loadedInPlayer ? Player.position : positionMs,
+                                 episodeItem.loadedInPlayer && Player.duration > 0
+                                     ? Math.round(Player.duration / 1000) : durationSec))
         color: episodeItem.rowDownloading ? Theme.highlightColor : Theme.secondaryColor
         font.pixelSize: Theme.fontSizeSmall
     }

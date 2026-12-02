@@ -62,7 +62,8 @@ SilicaListView {
             anchors.verticalCenter: parent.verticalCenter
             x: Theme.horizontalPageMargin
             width: parent.width - 2 * Theme.horizontalPageMargin
-                   - (playingIcon.visible ? playingIcon.width + Theme.paddingMedium : 0)
+                   - metaLbl.width - Theme.paddingMedium
+                   - (playingIcon.visible ? playingIcon.width + Theme.paddingSmall : 0)
 
             Label {
                 width: parent.width
@@ -81,6 +82,24 @@ SilicaListView {
                 maximumLineCount: 1
                 truncationMode: TruncationMode.Fade
             }
+        }
+
+        Label {
+            id: metaLbl
+            anchors {
+                right: playingIcon.visible ? playingIcon.left : parent.right
+                rightMargin: playingIcon.visible ? Theme.paddingSmall : Theme.horizontalPageMargin
+                verticalCenter: parent.verticalCenter
+            }
+            // Only the playing row follows Player.position (live).
+            text: modelData.completed
+                  ? PodcastStore.formatDuration(modelData.durationSec)
+                  : PodcastStore.formatProgress(
+                        queueItem.current ? Player.position : modelData.positionMs,
+                        queueItem.current && Player.duration > 0
+                            ? Math.round(Player.duration / 1000) : modelData.durationSec)
+            color: queueItem.current ? Theme.secondaryHighlightColor : Theme.secondaryColor
+            font.pixelSize: Theme.fontSizeSmall
         }
 
         Icon {

@@ -92,6 +92,7 @@ public:
     Q_INVOKABLE bool isQueued(int episodeId) const;
     Q_INVOKABLE QVariantList queueItems() const;
     Q_INVOKABLE QString formatDuration(int seconds) const;
+    Q_INVOKABLE QString formatProgress(int positionMs, int durationSec) const;
     Q_INVOKABLE QString formatRelativeDate(qint64 epoch) const;
     Q_INVOKABLE QString artworkForFeed(int feedId, const QString &remoteUrl) const;
 

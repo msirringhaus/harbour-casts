@@ -25,12 +25,9 @@ Page {
         var durSec = isPlaying && Player.duration > 0 ? Math.round(Player.duration / 1000)
                                                       : (info.durationSec || 0);
         var posMs = isPlaying ? Player.position : (info.positionMs || 0);
-        var dur = PodcastStore.formatDuration(durSec);
         if (info.completed && !isPlaying)
-            return qsTr("%1 · Played").arg(dur);
-        if (posMs > 0)
-            return PodcastStore.formatDuration(Math.floor(posMs / 1000)) + " / " + dur;
-        return dur;
+            return qsTr("%1 · Played").arg(PodcastStore.formatDuration(durSec));
+        return PodcastStore.formatProgress(posMs, durSec);
     }
 
     RemorsePopup { id: remorse }
