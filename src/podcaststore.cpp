@@ -668,6 +668,13 @@ bool PodcastStore::isUsableLocalFile(const QString &path) const
     return true;
 }
 
+// Deletes the downloaded file (only the one recorded in local_path).
+void PodcastStore::deleteDownload(int episodeId)
+{
+    clearLocalPath(episodeId);
+    reloadEpisodeModels(); // ponytail: resets the list (jumps to top), see plan Phase 7
+}
+
 void PodcastStore::clearLocalPath(int episodeId)
 {
     QSqlQuery q;

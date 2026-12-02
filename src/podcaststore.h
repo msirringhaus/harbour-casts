@@ -83,6 +83,7 @@ public:
     Q_INVOKABLE void savePosition(int episodeId, int positionMs);
     Q_INVOKABLE void downloadEpisode(int episodeId);
     Q_INVOKABLE void cancelDownload();
+    Q_INVOKABLE void deleteDownload(int episodeId);
     Q_INVOKABLE bool isDownloading(int episodeId) const;
     Q_INVOKABLE void addToQueue(int episodeId);
     Q_INVOKABLE void removeFromQueue(int episodeId);

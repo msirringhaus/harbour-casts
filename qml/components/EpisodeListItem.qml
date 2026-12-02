@@ -11,6 +11,7 @@ ListItem {
 
     property bool rowDownloading: PodcastStore.downloading
                                   && PodcastStore.downloadingEpisodeId === episodeId
+    property bool loadedInPlayer: Player.active && Player.episodeId === episodeId
 
     width: ListView.view.width
     contentHeight: showFeed ? Theme.itemSizeLarge : Theme.itemSizeMedium
@@ -28,11 +29,20 @@ ListItem {
                 if (episodeItem.rowDownloading)
                     return qsTr("Downloading… %1%").arg(Math.max(0, PodcastStore.downloadPercent))
                 if (downloaded)
-                    return qsTr("Downloaded")
+                    return episodeItem.loadedInPlayer ? qsTr("Downloaded") : qsTr("Delete download")
                 return qsTr("Download")
             }
-            enabled: !downloaded && !PodcastStore.downloading
-            onClicked: PodcastStore.downloadEpisode(episodeId)
+            // The player's episode keeps its file open; don't delete it from under it.
+            enabled: downloaded ? !episodeItem.loadedInPlayer : !PodcastStore.downloading
+            onClicked: {
+                if (downloaded) {
+                    var id = episodeId;
+                    episodeItem.remorseAction(qsTr("Deleting download"),
+                                             function() { PodcastStore.deleteDownload(id); });
+                } else {
+                    PodcastStore.downloadEpisode(episodeId);
+                }
+            }
         }
         MenuItem {
             visible: episodeItem.rowDownloading
