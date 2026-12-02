@@ -88,6 +88,7 @@ public:
     Q_INVOKABLE void addToQueue(int episodeId);
     Q_INVOKABLE void removeFromQueue(int episodeId);
     Q_INVOKABLE void clearQueue();
+    Q_INVOKABLE void moveQueueItem(int episodeId, int toIndex);
     int firstQueuedEpisode() const;
     Q_INVOKABLE bool isQueued(int episodeId) const;
     Q_INVOKABLE QVariantList queueItems() const;

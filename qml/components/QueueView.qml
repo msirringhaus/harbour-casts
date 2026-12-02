@@ -6,6 +6,10 @@ SilicaListView {
     id: list
 
     property var items: PodcastStore.queueItems()
+    // Where an episode must go to play next: below the playing episode if it's
+    // at the top (it gets removed when it finishes), otherwise the top.
+    readonly property int nextIndex: Player.active && items.length > 0
+                                     && items[0].episodeId === Player.episodeId ? 1 : 0
 
     function reload() {
         items = PodcastStore.queueItems();
@@ -16,18 +20,13 @@ SilicaListView {
         onQueueChanged: reload()
     }
 
-    Component.onCompleted: reload()
-
     model: items
 
     PullDownMenu {
         MenuItem {
             text: qsTr("Clear queue")
             enabled: list.count > 0
-            onClicked: {
-                PodcastStore.clearQueue();
-                reload();
-            }
+            onClicked: PodcastStore.clearQueue() // queueChanged reloads
         }
         MenuItem {
             visible: Player.active
@@ -48,6 +47,33 @@ SilicaListView {
 
         width: list.width
         contentHeight: Theme.itemSizeMedium
+
+        menu: ContextMenu {
+            MenuItem {
+                text: queueItem.current ? qsTr("Now playing") : qsTr("Play")
+                onClicked: {
+                    if (!queueItem.current)
+                        Player.playEpisode(modelData.episodeId);
+                    pageStack.push(Qt.resolvedUrl("../pages/PlayerPage.qml"));
+                }
+            }
+            MenuItem {
+                // Playing row: "Move to top" (then nextIndex becomes 1 by itself).
+                visible: queueItem.current ? index > 0 : index !== list.nextIndex
+                text: queueItem.current ? qsTr("Move to top") : qsTr("Play next")
+                onClicked: PodcastStore.moveQueueItem(modelData.episodeId,
+                                                      queueItem.current ? 0 : list.nextIndex)
+            }
+            MenuItem {
+                text: qsTr("Remove from queue")
+                onClicked: {
+                    var id = modelData.episodeId;
+                    queueItem.remorseAction(qsTr("Removing from queue"),
+                                            function() { PodcastStore.removeFromQueue(id); });
+                }
+            }
+        }
+
         // Tap never interrupts playback: open notes (or the player if this one plays).
         onClicked: {
             if (current) {

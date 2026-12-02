@@ -996,6 +996,32 @@ void PodcastStore::removeFromQueue(int episodeId)
     updateQueueCount();
 }
 
+// Moves an episode to position toIndex (0 = top) and renumbers sort_order 1..n.
+// ponytail: rewrites every row; fine for queues of a few dozen episodes.
+void PodcastStore::moveQueueItem(int episodeId, int toIndex)
+{
+    QList<int> ids;
+    QSqlQuery q(QStringLiteral("SELECT episode_id FROM queue ORDER BY sort_order"));
+    while (q.next())
+        ids.append(q.value(0).toInt());
+
+    const int from = ids.indexOf(episodeId);
+    toIndex = qBound(0, toIndex, ids.size() - 1);
+    if (from < 0 || from == toIndex) return;
+    ids.move(from, toIndex);
+
+    QSqlDatabase db = QSqlDatabase::database();
+    db.transaction();
+    q.prepare(QStringLiteral("UPDATE queue SET sort_order=? WHERE episode_id=?"));
+    for (int i = 0; i < ids.size(); ++i) {
+        q.addBindValue(i + 1);
+        q.addBindValue(ids.at(i));
+        q.exec();
+    }
+    db.commit();
+    emit queueChanged(); // count unchanged, so updateQueueCount() wouldn't emit
+}
+
 void PodcastStore::clearQueue()
 {
     QSqlQuery q(QStringLiteral("DELETE FROM queue"));
