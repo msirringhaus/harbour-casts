@@ -75,7 +75,7 @@ QString ArtworkCache::localPath(int feedId) const
     QFile f(path);
     if (!f.open(QIODevice::ReadOnly) || f.size() < 256)
         return QString();
-    const QByteArray head = f.read(16);
+    const QByteArray head = f.read(32);
     if (!looksLikeImage(head))
         return QString();
     return path;
