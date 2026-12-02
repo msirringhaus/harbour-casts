@@ -25,12 +25,10 @@ DISTFILES += \
     qml/harbour-casts.qml \
     qml/cover/CoverPage.qml \
     qml/pages/MainPage.qml \
-    qml/pages/SubscriptionsPage.qml \
     qml/pages/EpisodesPage.qml \
     qml/pages/EpisodeNotesPage.qml \
     qml/pages/PlayerPage.qml \
     qml/pages/AddPodcastPage.qml \
-    qml/pages/QueuePage.qml \
     qml/components/PlaybackBar.qml \
     qml/components/SubscriptionsView.qml \
     qml/components/AllEpisodesView.qml \
