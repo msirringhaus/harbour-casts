@@ -38,4 +38,18 @@ CoverBackground {
             color: Theme.primaryColor
         }
     }
+
+    CoverActionList {
+        enabled: Player.active
+
+        CoverAction {
+            iconSource: "image://theme/icon-cover-previous"
+            onTriggered: Player.skipBackward() // 10 s back (no "previous episode" in a priority queue)
+        }
+
+        CoverAction {
+            iconSource: Player.playing ? "image://theme/icon-cover-pause" : "image://theme/icon-cover-play"
+            onTriggered: Player.togglePlay()
+        }
+    }
 }
