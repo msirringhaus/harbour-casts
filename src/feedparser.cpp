@@ -103,16 +103,112 @@ int FeedParser::parseDuration(const QString &text)
     return 0;
 }
 
+namespace {
+
+// "https://www.example.com/x/" -> "example.com/x", to spot links whose text is the URL.
+QString bareUrl(QString url)
+{
+    url.remove(QRegularExpression(QStringLiteral("^https?://(www\\.)?"),
+                                  QRegularExpression::CaseInsensitiveOption));
+    while (url.endsWith(QLatin1Char('/')))
+        url.chop(1);
+    return url;
+}
+
+// <a href="url">text</a> -> "text (url)", or just "url" if the text is the URL.
+// Non-http links (mailto: etc.) keep only their text.
+QString keepLinks(const QString &html)
+{
+    static const QRegularExpression linkRe(
+        QStringLiteral("<a\\s[^>]*?href\\s*=\\s*[\"']([^\"']*)[\"'][^>]*>(.*?)</a\\s*>"),
+        QRegularExpression::CaseInsensitiveOption | QRegularExpression::DotMatchesEverythingOption);
+    static const QRegularExpression tagRe(QStringLiteral("<[^>]*>"));
+
+    QString out;
+    int last = 0;
+    QRegularExpressionMatchIterator it = linkRe.globalMatch(html);
+    while (it.hasNext()) {
+        const QRegularExpressionMatch m = it.next();
+        out += html.midRef(last, m.capturedStart() - last);
+        const QString url = m.captured(1).trimmed();
+        QString label = m.captured(2);
+        label.remove(tagRe);
+        label = label.simplified();
+        if (!url.startsWith(QLatin1String("http"), Qt::CaseInsensitive))
+            out += label;
+        else if (label.isEmpty() || bareUrl(label) == bareUrl(url))
+            out += url;
+        else
+            // Spaces inside the brackets: Silica's LinkParser doesn't detect a URL
+            // glued to "(" ... ")". Thin spaces (U+2009) aren't separators for it
+            // either (tested); only normal spaces work.
+            out += label + QStringLiteral(" ( ") + url + QStringLiteral(" )");
+        last = m.capturedEnd();
+    }
+    out += html.midRef(last);
+    return out;
+}
+
+// &#8217; / &#x2019; -> the character.
+QString decodeNumericEntities(const QString &text)
+{
+    static const QRegularExpression numRe(QStringLiteral("&#(x[0-9a-fA-F]+|[0-9]+);"));
+    QString out;
+    int last = 0;
+    QRegularExpressionMatchIterator it = numRe.globalMatch(text);
+    while (it.hasNext()) {
+        const QRegularExpressionMatch m = it.next();
+        out += text.midRef(last, m.capturedStart() - last);
+        const QString code = m.captured(1);
+        bool ok = false;
+        const uint cp = code.startsWith(QLatin1Char('x')) ? code.mid(1).toUInt(&ok, 16)
+                                                          : code.toUInt(&ok, 10);
+        if (ok && cp > 0 && cp <= 0x10FFFF)
+            out += QString::fromUcs4(&cp, 1);
+        else
+            out += m.captured(0);
+        last = m.capturedEnd();
+    }
+    out += text.midRef(last);
+    return out;
+}
+
+} // namespace
+
+// HTML show notes -> plain text for LinkedLabel: keeps link URLs (tappable there)
+// and paragraph / line / list structure as newlines.
 QString FeedParser::cleanDescription(const QString &html)
 {
     QString text = html;
-    text.remove(QRegularExpression(QStringLiteral("<[^>]*>")));
-    text.replace(QRegularExpression(QStringLiteral("\\s+")), QStringLiteral(" "));
+    static const QRegularExpression anyTag(QStringLiteral("<[a-zA-Z/!][^>]*>"));
+    if (text.contains(anyTag)) {
+        // HTML: source line breaks mean nothing, only tags do.
+        text.replace(QRegularExpression(QStringLiteral("\\s+")), QStringLiteral(" "));
+        text = keepLinks(text);
+        const QRegularExpression::PatternOption ci = QRegularExpression::CaseInsensitiveOption;
+        text.replace(QRegularExpression(QStringLiteral("<br\\s*/?>"), ci), QStringLiteral("\n"));
+        text.replace(QRegularExpression(QStringLiteral("</(p|div|h[1-6]|tr|ul|ol|blockquote)\\s*>"), ci),
+                     QStringLiteral("\n\n"));
+        text.replace(QRegularExpression(QStringLiteral("<li[^>]*>"), ci), QStringLiteral("\n• "));
+        text.remove(QRegularExpression(QStringLiteral("<[^>]*>")));
+    }
+
+    text = decodeNumericEntities(text);
     text.replace(QStringLiteral("&nbsp;"), QStringLiteral(" "));
-    text.replace(QStringLiteral("&amp;"), QStringLiteral("&"));
     text.replace(QStringLiteral("&lt;"), QStringLiteral("<"));
     text.replace(QStringLiteral("&gt;"), QStringLiteral(">"));
     text.replace(QStringLiteral("&quot;"), QStringLiteral("\""));
+    text.replace(QStringLiteral("&apos;"), QStringLiteral("'"));
+    text.replace(QStringLiteral("&amp;"), QStringLiteral("&")); // last: "&amp;lt;" stays "&lt;"
+
+    // Collapse spaces within lines, trim lines, at most one empty line in a row.
+    text.replace(QRegularExpression(QStringLiteral("[ \\t\\r\\x{00A0}]+")), QStringLiteral(" "));
+    QStringList lines = text.split(QLatin1Char('\n'));
+    for (QString &line : lines)
+        line = line.trimmed();
+    text = lines.join(QLatin1Char('\n'));
+    text.replace(QRegularExpression(QStringLiteral("\\n{3,}")), QStringLiteral("\n\n"));
+
     text = text.trimmed();
     if (text.length() > 4000)
         text = text.left(4000).trimmed() + QStringLiteral("…");
@@ -152,10 +248,15 @@ bool FeedParser::parseRss(const QByteArray &data, const QString &feedUrl, Parsed
                     currentItem.guid = readText(xml);
                 else if (tag == QLatin1String("description") || tag == QLatin1String("summary")
                          || tag == QLatin1String("encoded")) {
-                    if (currentItem.description.isEmpty())
-                        currentItem.description = FeedParser::cleanDescription(readLimitedText(xml, 8000));
-                    else
+                    // content:encoded is usually the full HTML show notes (with links):
+                    // it replaces an earlier description/summary instead of being skipped.
+                    if (tag == QLatin1String("encoded") || currentItem.description.isEmpty()) {
+                        const QString d = FeedParser::cleanDescription(readLimitedText(xml, 16000));
+                        if (!d.isEmpty())
+                            currentItem.description = d;
+                    } else {
                         xml.skipCurrentElement();
+                    }
                 }
                 else if (tag == QLatin1String("content")) {
                     const QString url = xml.attributes().value(QStringLiteral("url")).toString();
