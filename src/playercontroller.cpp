@@ -254,11 +254,8 @@ void PlayerController::saveProgress()
         || st == QMediaPlayer::InvalidMedia)
         return;
     const int pos = m_player.position();
-    const int dur = m_player.duration();
     m_resumePositionMs = pos;
     m_store->savePosition(m_episodeId, pos);
-    if (dur > 0 && pos > dur - 5000)
-        m_store->markCompleted(m_episodeId, true);
 }
 
 void PlayerController::onMediaStatusChanged(QMediaPlayer::MediaStatus status)
