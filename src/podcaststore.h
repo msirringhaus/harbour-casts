@@ -21,6 +21,8 @@ class PodcastStore : public QObject
     Q_OBJECT
     Q_PROPERTY(bool busy READ busy NOTIFY busyChanged)
     Q_PROPERTY(int refreshingFeedId READ refreshingFeedId NOTIFY refreshingFeedChanged)
+    Q_PROPERTY(bool autoDeleteFinished READ autoDeleteFinished WRITE setAutoDeleteFinished NOTIFY settingsChanged)
+    Q_PROPERTY(bool autoQueueDownloads READ autoQueueDownloads WRITE setAutoQueueDownloads NOTIFY settingsChanged)
     Q_PROPERTY(QString statusMessage READ statusMessage NOTIFY statusMessageChanged)
     Q_PROPERTY(int queueCount READ queueCount NOTIFY queueChanged)
     Q_PROPERTY(QString lastError READ lastError NOTIFY lastErrorChanged)
@@ -45,6 +47,13 @@ public:
     bool busy() const { return m_busy; }
     // Feed being fetched right now (0 = none; new subscriptions have no id yet).
     int refreshingFeedId() const { return m_feedReply ? qMax(0, m_pendingFeedId) : 0; }
+
+    // Settings, stored in state.ini [settings].
+    bool autoDeleteFinished() const;
+    void setAutoDeleteFinished(bool on);
+    bool autoQueueDownloads() const;
+    void setAutoQueueDownloads(bool on);
+    static QString statePath(); // INI next to casts.db (settings + player state)
     QString statusMessage() const { return m_statusMessage; }
     int queueCount() const { return m_queueCount; }
     QString lastError() const { return m_lastError; }
@@ -104,6 +113,7 @@ public:
 signals:
     void busyChanged();
     void refreshingFeedChanged();
+    void settingsChanged();
     void statusMessageChanged();
     void lastErrorChanged();
     void queueChanged();

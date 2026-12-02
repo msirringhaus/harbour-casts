@@ -12,6 +12,7 @@
 #include <QNetworkReply>
 #include <QNetworkRequest>
 #include <QRegularExpression>
+#include <QSettings>
 #include <QSqlDatabase>
 #include <QSqlError>
 #include <QSqlQuery>
@@ -35,6 +36,40 @@ PodcastStore::PodcastStore(QObject *parent)
         emit episodesLoadingChanged();
     });
     connect(m_episodes, &EpisodesModel::metaChanged, this, &PodcastStore::episodesMetaChanged);
+}
+
+QString PodcastStore::statePath()
+{
+    return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)
+           + QStringLiteral("/state.ini");
+}
+
+bool PodcastStore::autoDeleteFinished() const
+{
+    return QSettings(statePath(), QSettings::IniFormat)
+        .value(QStringLiteral("settings/autoDeleteFinished"), false).toBool();
+}
+
+void PodcastStore::setAutoDeleteFinished(bool on)
+{
+    if (on == autoDeleteFinished()) return;
+    QSettings(statePath(), QSettings::IniFormat)
+        .setValue(QStringLiteral("settings/autoDeleteFinished"), on);
+    emit settingsChanged();
+}
+
+bool PodcastStore::autoQueueDownloads() const
+{
+    return QSettings(statePath(), QSettings::IniFormat)
+        .value(QStringLiteral("settings/autoQueueDownloads"), true).toBool();
+}
+
+void PodcastStore::setAutoQueueDownloads(bool on)
+{
+    if (on == autoQueueDownloads()) return;
+    QSettings(statePath(), QSettings::IniFormat)
+        .setValue(QStringLiteral("settings/autoQueueDownloads"), on);
+    emit settingsChanged();
 }
 
 QString PodcastStore::dbPath() const
@@ -938,6 +973,8 @@ void PodcastStore::onDownloadFinished()
         q.addBindValue(epId);
         q.exec();
         qWarning() << "Download OK" << finalPath << QFileInfo(finalPath).size();
+        if (autoQueueDownloads())
+            addToQueue(epId); // no-op if already queued (INSERT OR IGNORE)
         finishDownload(true);
         setStatus(tr("Downloaded “%1”").arg(title));
     } else {

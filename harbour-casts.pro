@@ -29,6 +29,7 @@ DISTFILES += \
     qml/pages/EpisodeNotesPage.qml \
     qml/pages/PlayerPage.qml \
     qml/pages/AddPodcastPage.qml \
+    qml/pages/SettingsPage.qml \
     qml/components/PlaybackBar.qml \
     qml/components/SubscriptionsView.qml \
     qml/components/AllEpisodesView.qml \

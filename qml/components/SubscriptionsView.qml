@@ -8,6 +8,10 @@ SilicaListView {
 
     PullDownMenu {
         busy: PodcastStore.busy
+        MenuItem { // rarely used: top, farthest from the finger
+            text: qsTr("Settings")
+            onClicked: pageStack.push(Qt.resolvedUrl("../pages/SettingsPage.qml"))
+        }
         MenuItem {
             text: qsTr("Add podcast")
             onClicked: pageStack.push(Qt.resolvedUrl("../pages/AddPodcastPage.qml"))

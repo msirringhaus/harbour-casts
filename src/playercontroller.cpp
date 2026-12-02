@@ -6,7 +6,6 @@
 #include <QDateTime>
 #include <QMediaContent>
 #include <QSettings>
-#include <QStandardPaths>
 #include <QSqlQuery>
 #include <QUrl>
 
@@ -31,15 +30,6 @@ PlayerController::PlayerController(QObject *parent)
     connect(&m_sleepTicker, &QTimer::timeout, this, &PlayerController::onSleepTick);
 }
 
-namespace {
-// Plain INI next to casts.db; a settings page can reuse it (other sections).
-QString statePath()
-{
-    return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)
-           + QStringLiteral("/state.ini");
-}
-} // namespace
-
 void PlayerController::setStore(PodcastStore *store)
 {
     m_store = store;
@@ -48,7 +38,7 @@ void PlayerController::setStore(PodcastStore *store)
 
 void PlayerController::setLastEpisodeId(int episodeId)
 {
-    QSettings s(statePath(), QSettings::IniFormat);
+    QSettings s(PodcastStore::statePath(), QSettings::IniFormat);
     if (episodeId > 0)
         s.setValue(QStringLiteral("state/lastEpisodeId"), episodeId);
     else
@@ -60,7 +50,7 @@ void PlayerController::setLastEpisodeId(int episodeId)
 void PlayerController::restoreLastEpisode()
 {
     if (!m_store || m_episodeId > 0) return;
-    QSettings s(statePath(), QSettings::IniFormat);
+    QSettings s(PodcastStore::statePath(), QSettings::IniFormat);
     const int id = s.value(QStringLiteral("state/lastEpisodeId")).toInt();
     if (id <= 0 || m_store->episodeTitle(id).isEmpty()) return; // gone (feed removed)
 
@@ -273,6 +263,8 @@ void PlayerController::onMediaStatusChanged(QMediaPlayer::MediaStatus status)
         if (!m_store || m_episodeId <= 0) return;
         m_store->markCompleted(m_episodeId, true);
         m_store->removeFromQueue(m_episodeId);
+        if (m_store->autoDeleteFinished())
+            m_store->deleteDownload(m_episodeId); // file still open: fine on Linux
         const int next = m_store->firstQueuedEpisode();
         if (next > 0) {
             playEpisode(next);
