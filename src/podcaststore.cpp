@@ -1160,7 +1160,8 @@ QVariantList PodcastStore::queueItems() const
 {
     QVariantList items;
     QSqlQuery q(QStringLiteral(
-        "SELECT e.id, e.title, f.title, e.duration_sec, e.position_ms, e.completed"
+        "SELECT e.id, e.title, f.title, e.duration_sec, e.position_ms, e.completed,"
+        " e.local_path"
         " FROM queue q"
         " JOIN episodes e ON e.id=q.episode_id"
         " JOIN feeds f ON f.id=e.feed_id"
@@ -1173,6 +1174,7 @@ QVariantList PodcastStore::queueItems() const
         row.insert(QStringLiteral("durationSec"), q.value(3).toInt());
         row.insert(QStringLiteral("positionMs"), q.value(4).toInt());
         row.insert(QStringLiteral("completed"), q.value(5).toInt() != 0);
+        row.insert(QStringLiteral("downloaded"), isUsableLocalFile(q.value(6).toString()));
         items.append(row);
     }
     return items;

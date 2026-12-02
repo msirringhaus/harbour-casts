@@ -47,6 +47,7 @@ SilicaListView {
     Connections {
         target: PodcastStore
         onQueueChanged: reload()
+        onDownloadStateChanged: reload() // download icon (start/finish/cancel/delete)
     }
 
     Component.onCompleted: reload()
@@ -82,6 +83,8 @@ SilicaListView {
         id: queueItem
         property bool current: Player.active && model.episodeId === Player.episodeId
         property bool moving: list.movingId === model.episodeId
+        property bool rowDownloading: PodcastStore.downloading
+                                      && PodcastStore.downloadingEpisodeId === model.episodeId
 
         width: list.width
         contentHeight: Theme.itemSizeMedium
@@ -143,7 +146,7 @@ SilicaListView {
             anchors.verticalCenter: parent.verticalCenter
             x: Theme.horizontalPageMargin
             width: parent.width - 2 * Theme.horizontalPageMargin
-                   - metaLbl.width - Theme.paddingMedium
+                   - metaCol.width - Theme.paddingMedium
                    - (playingIcon.visible ? playingIcon.width + Theme.paddingSmall : 0)
 
             Label {
@@ -165,22 +168,42 @@ SilicaListView {
             }
         }
 
-        Label {
-            id: metaLbl
+        // Right column (as in EpisodeListItem): download icon above the time.
+        Column {
+            id: metaCol
             anchors {
                 right: playingIcon.visible ? playingIcon.left : parent.right
                 rightMargin: playingIcon.visible ? Theme.paddingSmall : Theme.horizontalPageMargin
                 verticalCenter: parent.verticalCenter
             }
-            // Only the playing row follows Player.position (live).
-            text: model.completed
-                  ? PodcastStore.formatDuration(model.durationSec)
-                  : PodcastStore.formatProgress(
-                        queueItem.current ? Player.position : model.positionMs,
-                        queueItem.current && Player.duration > 0
-                            ? Math.round(Player.duration / 1000) : model.durationSec)
-            color: queueItem.current ? Theme.secondaryHighlightColor : Theme.secondaryColor
-            font.pixelSize: Theme.fontSizeSmall
+
+            Row {
+                anchors.right: parent.right
+                Icon {
+                    visible: model.downloaded && !queueItem.rowDownloading
+                    source: "image://theme/icon-s-device-download"
+                    opacity: 0.7
+                }
+                Icon {
+                    visible: queueItem.rowDownloading
+                    source: "image://theme/icon-s-cloud-download"
+                    opacity: 0.9
+                }
+            }
+
+            Label {
+                id: metaLbl
+                anchors.right: parent.right
+                // Only the playing row follows Player.position (live).
+                text: model.completed
+                      ? PodcastStore.formatDuration(model.durationSec)
+                      : PodcastStore.formatProgress(
+                            queueItem.current ? Player.position : model.positionMs,
+                            queueItem.current && Player.duration > 0
+                                ? Math.round(Player.duration / 1000) : model.durationSec)
+                color: queueItem.current ? Theme.secondaryHighlightColor : Theme.secondaryColor
+                font.pixelSize: Theme.fontSizeSmall
+            }
         }
 
         Icon {
