@@ -11,6 +11,7 @@ Page {
     // Snapshot: nothing changes the episode while this page is open, except
     // the playing one, which uses live Player values below.
     property var info: PodcastStore.episodeInfo(episodeId)
+    property string notes: PodcastStore.episodeDescription(episodeId)
     // queueCount in the binding: re-evaluate on every queue change
     readonly property bool queued: PodcastStore.queueCount >= 0 && PodcastStore.isQueued(episodeId)
 
@@ -31,6 +32,11 @@ Page {
         contentHeight: column.height + Theme.paddingLarge
 
         PullDownMenu {
+            MenuItem {
+                text: qsTr("Copy show notes")
+                enabled: page.notes.length > 0
+                onClicked: Clipboard.text = page.notes
+            }
             MenuItem {
                 text: page.queued ? qsTr("Remove from queue") : qsTr("Add to queue")
                 onClicked: page.queued ? PodcastStore.removeFromQueue(page.episodeId)
@@ -70,13 +76,14 @@ Page {
                 text: page.infoText()
             }
 
-            Label {
+            // Detects plain-text URLs and opens them in the browser on tap.
+            LinkedLabel {
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
-                wrapMode: Text.WordWrap
                 color: Theme.primaryColor
+                linkColor: Theme.highlightColor
                 font.pixelSize: Theme.fontSizeMedium
-                text: PodcastStore.episodeDescription(page.episodeId)
+                plainText: page.notes
             }
 
             Item { width: 1; height: Theme.paddingLarge }
