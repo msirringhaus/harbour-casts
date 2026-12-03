@@ -3,7 +3,7 @@
 #include "podcaststore.h"
 
 #include <QAudio>
-#include <QDateTime>
+#include <QTime>
 #include <QMediaContent>
 #include <QSettings>
 #include <QSqlQuery>
@@ -23,6 +23,11 @@ PlayerController::PlayerController(QObject *parent)
     connect(&m_player, &QMediaPlayer::stateChanged, this, &PlayerController::playbackChanged);
     connect(&m_player, &QMediaPlayer::mediaStatusChanged, this, &PlayerController::onMediaStatusChanged);
 
+    // Precise, not the default coarse (up to 5% off = 45 s on 15 min):
+    // remainingTime() drives the countdown and the timer pauses playback.
+    // Accuracy only, the ticker still fires once a second.
+    m_sleepTimer.setTimerType(Qt::PreciseTimer);
+    m_sleepTicker.setTimerType(Qt::PreciseTimer);
     m_sleepTimer.setSingleShot(true);
     connect(&m_sleepTimer, &QTimer::timeout, this, &PlayerController::onSleepTimer);
 
@@ -187,9 +192,8 @@ void PlayerController::setPlaybackRate(qreal rate)
 
 int PlayerController::sleepRemainingSec() const
 {
-    if (m_sleepEndsAtMs <= 0) return 0;
-    const qint64 remainingMs = m_sleepEndsAtMs - QDateTime::currentMSecsSinceEpoch();
-    return remainingMs > 0 ? static_cast<int>((remainingMs + 999) / 1000) : 0;
+    const int remainingMs = m_sleepTimer.remainingTime(); // -1 when inactive
+    return remainingMs > 0 ? (remainingMs + 500) / 1000 : 0; // nearest second
 }
 
 void PlayerController::setSleepMinutes(int minutes)
@@ -199,7 +203,6 @@ void PlayerController::setSleepMinutes(int minutes)
     if (minutes == 0) {
         if (m_sleepMinutes == 0 && !m_sleepTimer.isActive()) return;
         m_sleepMinutes = 0;
-        m_sleepEndsAtMs = 0;
         m_sleepTimer.stop();
         m_sleepTicker.stop();
         emit sleepMinutesChanged();
@@ -208,9 +211,7 @@ void PlayerController::setSleepMinutes(int minutes)
     }
 
     m_sleepMinutes = minutes;
-    m_sleepEndsAtMs = QDateTime::currentMSecsSinceEpoch()
-        + static_cast<qint64>(minutes) * 60 * 1000;
-    m_sleepTimer.start(static_cast<int>(minutes) * 60 * 1000);
+    m_sleepTimer.start(minutes * 60 * 1000);
     if (!m_sleepTicker.isActive())
         m_sleepTicker.start();
     emit sleepMinutesChanged();
@@ -272,7 +273,6 @@ void PlayerController::onMediaStatusChanged(QMediaPlayer::MediaStatus status)
 
 void PlayerController::onSleepTimer()
 {
-    m_sleepEndsAtMs = 0;
     m_sleepTicker.stop();
     m_sleepMinutes = 0;
     pause();
@@ -280,13 +280,8 @@ void PlayerController::onSleepTimer()
     emit sleepRemainingChanged();
 }
 
+// Display only (countdown); m_sleepTimer itself pauses playback.
 void PlayerController::onSleepTick()
 {
-    if (m_sleepEndsAtMs <= 0) {
-        m_sleepTicker.stop();
-        return;
-    }
     emit sleepRemainingChanged();
-    if (sleepRemainingSec() <= 0)
-        onSleepTimer();
 }

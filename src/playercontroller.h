@@ -74,7 +74,6 @@ private:
     QTimer m_positionTimer;
     QTimer m_sleepTimer;
     QTimer m_sleepTicker;
-    qint64 m_sleepEndsAtMs = 0;
     int m_episodeId = 0;
     int m_resumePositionMs = 0;
     int m_pendingSeekMs = 0; // seek once media is loaded (restore)
