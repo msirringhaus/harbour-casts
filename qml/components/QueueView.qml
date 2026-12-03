@@ -89,39 +89,37 @@ SilicaListView {
         width: list.width
         contentHeight: Theme.itemSizeMedium
         highlighted: down || menuOpen || moving
-        // No long-press menu while moving.
-        menu: list.movingId === 0 ? rowMenu : null
-
-        Component {
-            id: rowMenu
-            ContextMenu {
-                MenuItem {
-                    text: queueItem.current ? qsTr("Now playing") : qsTr("Play")
-                    onClicked: {
-                        if (!queueItem.current)
-                            Player.playEpisode(model.episodeId);
-                        pageStack.push(Qt.resolvedUrl("../pages/PlayerPage.qml"));
-                    }
+        // No long-press menu while moving. Inline menu, not a Component: a
+        // Component menu is destroyed on close, which kills the context of the
+        // remorse callback below ("Cannot call method 'removeFromQueue' of undefined").
+        showMenuOnPressAndHold: list.movingId === 0
+        menu: ContextMenu {
+            MenuItem {
+                text: queueItem.current ? qsTr("Now playing") : qsTr("Play")
+                onClicked: {
+                    if (!queueItem.current)
+                        Player.playEpisode(model.episodeId);
+                    pageStack.push(Qt.resolvedUrl("../pages/PlayerPage.qml"));
                 }
-                MenuItem {
-                    // Playing row: "Move to top" (then nextIndex becomes 1 by itself).
-                    visible: queueItem.current ? index > 0 : index !== list.nextIndex
-                    text: queueItem.current ? qsTr("Move to top") : qsTr("Play next")
-                    onClicked: PodcastStore.moveQueueItem(model.episodeId,
-                                                          queueItem.current ? 0 : list.nextIndex)
-                }
-                MenuItem {
-                    visible: list.count > 1
-                    text: qsTr("Move")
-                    onClicked: list.movingId = model.episodeId
-                }
-                MenuItem {
-                    text: qsTr("Remove from queue")
-                    onClicked: {
-                        var id = model.episodeId;
-                        queueItem.remorseAction(qsTr("Removing from queue"),
-                                                function() { PodcastStore.removeFromQueue(id); });
-                    }
+            }
+            MenuItem {
+                // Playing row: "Move to top" (then nextIndex becomes 1 by itself).
+                visible: queueItem.current ? index > 0 : index !== list.nextIndex
+                text: queueItem.current ? qsTr("Move to top") : qsTr("Play next")
+                onClicked: PodcastStore.moveQueueItem(model.episodeId,
+                                                      queueItem.current ? 0 : list.nextIndex)
+            }
+            MenuItem {
+                visible: list.count > 1
+                text: qsTr("Move")
+                onClicked: list.movingId = model.episodeId
+            }
+            MenuItem {
+                text: qsTr("Remove from queue")
+                onClicked: {
+                    var id = model.episodeId;
+                    queueItem.remorseAction(qsTr("Removing from queue"),
+                                            function() { PodcastStore.removeFromQueue(id); });
                 }
             }
         }
