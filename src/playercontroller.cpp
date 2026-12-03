@@ -217,16 +217,12 @@ void PlayerController::setSleepMinutes(int minutes)
     emit sleepRemainingChanged();
 }
 
+// Like PodcastStore::formatDuration, but in ms and "0:00" instead of "—".
 QString PlayerController::formatTime(int ms) const
 {
-    if (ms < 0) ms = 0;
-    const int totalSec = ms / 1000;
-    const int h = totalSec / 3600;
-    const int m = (totalSec % 3600) / 60;
-    const int s = totalSec % 60;
-    if (h > 0)
-        return QStringLiteral("%1:%2:%3").arg(h).arg(m, 2, 10, QLatin1Char('0')).arg(s, 2, 10, QLatin1Char('0'));
-    return QStringLiteral("%1:%2").arg(m).arg(s, 2, 10, QLatin1Char('0'));
+    ms = qMax(0, ms);
+    return QTime::fromMSecsSinceStartOfDay(ms).toString(
+        ms >= 3600 * 1000 ? QStringLiteral("h:mm:ss") : QStringLiteral("m:ss"));
 }
 
 void PlayerController::onPositionTick()

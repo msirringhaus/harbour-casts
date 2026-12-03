@@ -1053,15 +1053,12 @@ QString PodcastStore::formatProgress(int positionMs, int durationSec) const
     return formatDuration(positionMs / 1000) + QStringLiteral(" / ") + formatDuration(durationSec);
 }
 
+// ponytail: QTime wraps after 24 h; no episode is that long.
 QString PodcastStore::formatDuration(int seconds) const
 {
     if (seconds <= 0) return QStringLiteral("—");
-    const int h = seconds / 3600;
-    const int m = (seconds % 3600) / 60;
-    const int s = seconds % 60;
-    if (h > 0)
-        return QStringLiteral("%1:%2:%3").arg(h).arg(m, 2, 10, QLatin1Char('0')).arg(s, 2, 10, QLatin1Char('0'));
-    return QStringLiteral("%1:%2").arg(m).arg(s, 2, 10, QLatin1Char('0'));
+    return QTime(0, 0).addSecs(seconds).toString(
+        seconds >= 3600 ? QStringLiteral("h:mm:ss") : QStringLiteral("m:ss"));
 }
 
 QString PodcastStore::formatRelativeDate(qint64 epoch) const
