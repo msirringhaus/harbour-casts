@@ -32,9 +32,6 @@ class PodcastStore : public QObject
     Q_PROPERTY(QString openFeedTitle READ openFeedTitle NOTIFY openFeedChanged)
     Q_PROPERTY(int openEpisodeId READ openEpisodeId NOTIFY openEpisodeChanged)
     Q_PROPERTY(QString openEpisodeTitle READ openEpisodeTitle NOTIFY openEpisodeChanged)
-    Q_PROPERTY(bool episodesLoading READ episodesLoading NOTIFY episodesLoadingChanged)
-    Q_PROPERTY(bool episodesHasMore READ episodesHasMore NOTIFY episodesMetaChanged)
-    Q_PROPERTY(int episodesTotalCount READ episodesTotalCount NOTIFY episodesMetaChanged)
     Q_PROPERTY(bool downloading READ downloading NOTIFY downloadStateChanged)
     Q_PROPERTY(int downloadingEpisodeId READ downloadingEpisodeId NOTIFY downloadStateChanged)
     Q_PROPERTY(int downloadPercent READ downloadPercent NOTIFY downloadProgress)
@@ -62,9 +59,6 @@ public:
     QString openFeedTitle() const { return m_openFeedTitle; }
     int openEpisodeId() const { return m_openEpisodeId; }
     QString openEpisodeTitle() const { return m_openEpisodeTitle; }
-    bool episodesLoading() const { return m_episodesLoading; }
-    bool episodesHasMore() const;
-    int episodesTotalCount() const;
     bool downloading() const { return m_downloadReply != nullptr; }
     int downloadingEpisodeId() const { return m_downloadEpisodeId; }
     int downloadPercent() const { return m_downloadPercent; }
@@ -78,22 +72,18 @@ public:
     Q_INVOKABLE void openFeed(int feedId);
     Q_INVOKABLE void openEpisodeNotes(int episodeId);
     Q_INVOKABLE void loadEpisodes(int feedId);
-    Q_INVOKABLE void loadMoreEpisodes();
-    Q_INVOKABLE int feedIdForEpisode(int episodeId) const;
     Q_INVOKABLE QString episodeTitle(int episodeId) const;
     Q_INVOKABLE QVariantMap episodeInfo(int episodeId) const;
     Q_INVOKABLE QString episodeDescription(int episodeId) const;
     Q_INVOKABLE QString episodeAudioUrl(int episodeId) const;
     Q_INVOKABLE QString episodeLocalPath(int episodeId) const;
     Q_INVOKABLE int episodePositionMs(int episodeId) const;
-    Q_INVOKABLE bool episodeCompleted(int episodeId) const;
     Q_INVOKABLE void markCompleted(int episodeId, bool completed);
     Q_INVOKABLE void savePosition(int episodeId, int positionMs);
     Q_INVOKABLE void downloadEpisode(int episodeId);
     Q_INVOKABLE void cancelDownload();
     Q_INVOKABLE void deleteDownload(int episodeId);
     Q_INVOKABLE void deletePlayedDownloads(int feedId, int keepEpisodeId);
-    Q_INVOKABLE bool isDownloading(int episodeId) const;
     Q_INVOKABLE void addToQueue(int episodeId);
     Q_INVOKABLE void removeFromQueue(int episodeId);
     Q_INVOKABLE void clearQueue();
@@ -104,7 +94,6 @@ public:
     Q_INVOKABLE QString formatDuration(int seconds) const;
     Q_INVOKABLE QString formatProgress(int positionMs, int durationSec) const;
     Q_INVOKABLE QString formatRelativeDate(qint64 epoch) const;
-    Q_INVOKABLE QString artworkForFeed(int feedId, const QString &remoteUrl) const;
 
 signals:
     void busyChanged();
@@ -113,16 +102,10 @@ signals:
     void lastErrorChanged();
     void queueChanged();
     void feedAdded(int feedId);
-    void feedUpdated(int feedId);
     void openFeedChanged();
     void openEpisodeChanged();
-    void episodesLoadingChanged();
-    void episodesMetaChanged();
-    void episodesChanged();
     void downloadStateChanged();
     void downloadProgress(int episodeId, int percent);
-    void downloadFinished(int episodeId, bool success);
-    void artworkCached(int feedId);
     void error(const QString &message);
 
 private slots:
@@ -184,7 +167,6 @@ private:
     QString m_openFeedTitle;
     int m_openEpisodeId = 0;
     QString m_openEpisodeTitle;
-    bool m_episodesLoading = false;
 };
 
 #endif // PODCASTSTORE_H

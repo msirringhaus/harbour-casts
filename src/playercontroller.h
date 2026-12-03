@@ -55,7 +55,6 @@ signals:
     void playbackRateChanged();
     void sleepMinutesChanged();
     void sleepRemainingChanged();
-    void episodeFinished();
 
 private slots:
     void onPositionTick();

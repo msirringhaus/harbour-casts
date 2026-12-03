@@ -14,7 +14,7 @@ Page {
 
     BusyIndicator {
         anchors.centerIn: parent
-        running: PodcastStore.episodesLoading && list.count === 0
+        running: list.model.loading && list.count === 0
         size: BusyIndicatorSize.Large
         z: 1
     }
@@ -27,7 +27,7 @@ Page {
         model: PodcastStore.episodesModel
 
         PullDownMenu {
-            busy: PodcastStore.busy || PodcastStore.episodesLoading || PodcastStore.downloading
+            busy: PodcastStore.busy || list.model.loading || PodcastStore.downloading
             // Most destructive at the top, farthest from the finger.
             MenuItem {
                 text: qsTr("Remove subscription")
@@ -67,9 +67,9 @@ Page {
                         return qsTr("Downloading… %1%").arg(PodcastStore.downloadPercent)
                     return qsTr("Downloading…")
                 }
-                if (PodcastStore.episodesLoading)
+                if (list.model.loading)
                     return qsTr("Loading…")
-                return qsTr("%1 of %2 episodes").arg(list.count).arg(PodcastStore.episodesTotalCount)
+                return qsTr("%1 of %2 episodes").arg(list.count).arg(list.model.totalCount)
             }
         }
 

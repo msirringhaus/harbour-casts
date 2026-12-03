@@ -9,15 +9,13 @@ Page {
 
     property bool waitingForFeed: false
 
+    // filePath, else the file:// URL (PodcastStore converts and decodes it).
     function pathFromPicker(props) {
         if (!props)
             return ""
         if (props.filePath && props.filePath.length > 0)
             return props.filePath
-        var url = props.url ? props.url.toString() : ""
-        if (url.indexOf("file://") === 0)
-            return decodeURIComponent(url.substring(7))
-        return url
+        return props.url ? props.url.toString() : ""
     }
 
     Connections {

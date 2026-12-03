@@ -106,9 +106,7 @@ void ArtworkCache::prefetch(int feedId, const QString &remoteUrl)
     req.setRawHeader("User-Agent",
                      "Mozilla/5.0 (Mobile; Sailfish; rv:1.0) harbour-casts/2.0");
     req.setRawHeader("Accept", "image/*,*/*;q=0.2");
-#if QT_VERSION >= QT_VERSION_CHECK(5, 6, 0)
     req.setAttribute(QNetworkRequest::FollowRedirectsAttribute, true);
-#endif
     QNetworkReply *reply = m_nam->get(req);
     m_inFlight.insert(feedId);
     m_replyFeedIds.insert(reply, feedId);

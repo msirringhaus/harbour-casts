@@ -22,7 +22,6 @@ struct ParsedFeed {
 };
 
 struct OpmlOutline {
-    QString title;
     QString xmlUrl;
 };
 

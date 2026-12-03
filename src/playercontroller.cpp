@@ -259,7 +259,6 @@ void PlayerController::onMediaStatusChanged(QMediaPlayer::MediaStatus status)
         }
     } else if (status == QMediaPlayer::EndOfMedia) {
         saveProgress();
-        emit episodeFinished();
         if (!m_store || m_episodeId <= 0) return;
         m_store->markCompleted(m_episodeId, true);
         m_store->removeFromQueue(m_episodeId);

@@ -28,14 +28,6 @@ PodcastStore::PodcastStore(QObject *parent)
     , m_artwork(new ArtworkCache(&m_nam, this))
 {
     m_subscriptions->setArtworkCache(m_artwork);
-    connect(m_artwork, &ArtworkCache::artworkCached, this, &PodcastStore::artworkCached);
-    connect(m_episodes, &EpisodesModel::loadingChanged, this, [this]() {
-        const bool loading = m_episodes->loading();
-        if (m_episodesLoading == loading) return;
-        m_episodesLoading = loading;
-        emit episodesLoadingChanged();
-    });
-    connect(m_episodes, &EpisodesModel::metaChanged, this, &PodcastStore::episodesMetaChanged);
 }
 
 QString PodcastStore::statePath()
@@ -151,12 +143,10 @@ void PodcastStore::setBusy(bool busy)
 
 void PodcastStore::setError(const QString &message)
 {
-    if (m_lastError == message) {
-        if (!message.isEmpty()) emit error(message);
-        return;
+    if (m_lastError != message) {
+        m_lastError = message;
+        emit lastErrorChanged();
     }
-    m_lastError = message;
-    emit lastErrorChanged();
     if (!message.isEmpty()) emit error(message);
 }
 
@@ -338,7 +328,6 @@ void PodcastStore::ingestFeed(const ParsedFeed &feed, int existingFeedId)
         q.addBindValue(QDateTime::currentDateTime().toMSecsSinceEpoch() / 1000);
         q.addBindValue(feedId);
         q.exec();
-        emit feedUpdated(feedId);
     }
 
     if (!feed.imageUrl.isEmpty())
@@ -379,7 +368,6 @@ void PodcastStore::ingestFeed(const ParsedFeed &feed, int existingFeedId)
 
     m_subscriptions->reload();
     reloadEpisodeModels();
-    emit episodesChanged();
 
     setError(QString());
 }
@@ -399,19 +387,13 @@ void PodcastStore::removeFeed(int feedId)
     m_subscriptions->reload();
     updateQueueCount();
     reloadEpisodeModels();
-    emit episodesChanged();
 }
 
 void PodcastStore::importOpmlFile(const QString &pathOrUrl)
 {
     QString path = pathOrUrl.trimmed();
-    if (path.startsWith(QLatin1String("file:"))) {
-        const QUrl url(path);
-        if (url.isLocalFile())
-            path = url.toLocalFile();
-        else if (path.startsWith(QLatin1String("file://")))
-            path = QUrl::fromPercentEncoding(path.mid(7).toUtf8());
-    }
+    if (path.startsWith(QLatin1String("file:")))
+        path = QUrl(path).toLocalFile(); // also percent-decodes
 
     QFile f(path);
     if (!f.open(QIODevice::ReadOnly)) {
@@ -435,21 +417,6 @@ void PodcastStore::loadEpisodes(int feedId)
 {
     if (feedId <= 0) return; // 0 would mean "all feeds" in EpisodesModel
     m_episodes->loadFeed(feedId);
-}
-
-void PodcastStore::loadMoreEpisodes()
-{
-    m_episodes->loadMore();
-}
-
-bool PodcastStore::episodesHasMore() const
-{
-    return m_episodes ? m_episodes->hasMore() : false;
-}
-
-int PodcastStore::episodesTotalCount() const
-{
-    return m_episodes ? m_episodes->totalCount() : 0;
 }
 
 void PodcastStore::openFeed(int feedId)
@@ -480,15 +447,6 @@ void PodcastStore::openEpisodeNotes(int episodeId)
     m_openEpisodeTitle = title;
     if (changed)
         emit openEpisodeChanged();
-}
-
-int PodcastStore::feedIdForEpisode(int episodeId) const
-{
-    QSqlQuery q;
-    q.prepare(QStringLiteral("SELECT feed_id FROM episodes WHERE id=?"));
-    q.addBindValue(episodeId);
-    if (q.exec() && q.next()) return q.value(0).toInt();
-    return 0;
 }
 
 QString PodcastStore::episodeTitle(int episodeId) const
@@ -529,11 +487,6 @@ QString PodcastStore::episodeDescription(int episodeId) const
     return tr("No show notes for this episode.");
 }
 
-QString PodcastStore::artworkForFeed(int feedId, const QString &remoteUrl) const
-{
-    return m_artwork ? m_artwork->resolve(feedId, remoteUrl) : remoteUrl;
-}
-
 QString PodcastStore::episodeAudioUrl(int episodeId) const
 {
     QSqlQuery q;
@@ -560,14 +513,6 @@ int PodcastStore::episodePositionMs(int episodeId) const
     q.prepare(QStringLiteral("SELECT position_ms FROM episodes WHERE id=?"));
     q.addBindValue(episodeId);
     return q.exec() && q.next() ? q.value(0).toInt() : 0;
-}
-
-bool PodcastStore::episodeCompleted(int episodeId) const
-{
-    QSqlQuery q;
-    q.prepare(QStringLiteral("SELECT completed FROM episodes WHERE id=?"));
-    q.addBindValue(episodeId);
-    return q.exec() && q.next() && q.value(0).toInt() != 0;
 }
 
 void PodcastStore::markCompleted(int episodeId, bool completed)
@@ -599,15 +544,7 @@ void PodcastStore::configureRequest(QNetworkRequest *req, const QUrl &url, bool 
     req->setRawHeader("User-Agent",
                       "Mozilla/5.0 (Mobile; Sailfish; rv:1.0) harbour-casts/2.0");
     req->setRawHeader("Accept", "*/*");
-    if (followRedirects) {
-#if QT_VERSION >= QT_VERSION_CHECK(5, 6, 0)
-        req->setAttribute(QNetworkRequest::FollowRedirectsAttribute, true);
-#endif
-    } else {
-#if QT_VERSION >= QT_VERSION_CHECK(5, 6, 0)
-        req->setAttribute(QNetworkRequest::FollowRedirectsAttribute, false);
-#endif
-    }
+    req->setAttribute(QNetworkRequest::FollowRedirectsAttribute, followRedirects);
 }
 
 bool PodcastStore::isRedirectStatus(int status)
@@ -700,22 +637,10 @@ bool PodcastStore::isUsableLocalFile(const QString &path) const
     QFile f(path);
     if (!f.open(QIODevice::ReadOnly)) return false;
     const QByteArray head = f.read(64);
-    if (head.startsWith("Temporary Redirect") || head.startsWith("Redirecting")
-        || head.startsWith("<!DOCTYPE") || head.startsWith("<html")
-        || head.startsWith("<?xml") || head.startsWith("{")) {
-        return false;
-    }
-    // ID3 / MPEG frame sync / Ogg / fLaC / MP4 ftyp
-    if (head.startsWith("ID3") || head.startsWith("OggS") || head.startsWith("fLaC"))
-        return true;
-    if (head.size() >= 2) {
-        const uchar b0 = uchar(head.at(0));
-        const uchar b1 = uchar(head.at(1));
-        if (b0 == 0xFF && (b1 & 0xE0) == 0xE0) return true;
-    }
-    if (head.size() >= 8 && head.mid(4, 4) == "ftyp") return true;
-    // Large opaque binary is still usable for offline playback.
-    return true;
+    // Reject saved redirect/error bodies; any other large file is usable.
+    return !(head.startsWith("Temporary Redirect") || head.startsWith("Redirecting")
+             || head.startsWith("<!DOCTYPE") || head.startsWith("<html")
+             || head.startsWith("<?xml") || head.startsWith("{"));
 }
 
 // Deletes the downloaded file (only the one recorded in local_path).
@@ -809,21 +734,16 @@ void PodcastStore::downloadEpisode(int episodeId)
 
     const QString existing = q.value(2).toString();
     if (isUsableLocalFile(existing)) {
-        emit downloadFinished(episodeId, true);
         reloadEpisodeModels();
         return;
     }
-    if (!existing.isEmpty()) {
-        // Stale redirect/error body from older builds — wipe and retry.
-        QFile::remove(existing);
-        clearLocalPath(episodeId);
-    }
+    if (!existing.isEmpty())
+        clearLocalPath(episodeId); // stale redirect/error body: deletes it, then retry
 
     const QString title = q.value(0).toString();
     const QString audioUrl = q.value(1).toString();
     if (audioUrl.isEmpty()) {
         setError(tr("Episode has no audio URL"));
-        emit downloadFinished(episodeId, false);
         return;
     }
 
@@ -985,7 +905,6 @@ void PodcastStore::finishDownload(bool success, const QString &errorMessage)
         m_downloadFile = nullptr;
     }
 
-    const int epId = m_downloadEpisodeId;
     m_downloadEpisodeId = 0;
     m_downloadPercent = 0;
     m_downloadRedirects = 0;
@@ -997,8 +916,6 @@ void PodcastStore::finishDownload(bool success, const QString &errorMessage)
 
     if (!success && !errorMessage.isEmpty())
         setError(errorMessage);
-    if (epId > 0)
-        emit downloadFinished(epId, success);
     reloadEpisodeModels();
 }
 
@@ -1009,11 +926,6 @@ void PodcastStore::cancelDownload()
 
     resetDownloadIO();
     finishDownload(false, tr("Download cancelled"));
-}
-
-bool PodcastStore::isDownloading(int episodeId) const
-{
-    return m_downloadEpisodeId == episodeId && (m_downloadReply || m_downloadFile);
 }
 
 void PodcastStore::reloadEpisodeModels()

@@ -307,9 +307,6 @@ QVector<OpmlOutline> FeedParser::parseOpml(const QByteArray &data)
             if (!xmlUrl.isEmpty()) {
                 OpmlOutline o;
                 o.xmlUrl = xmlUrl;
-                o.title = attrs.value(QStringLiteral("title")).toString();
-                if (o.title.isEmpty())
-                    o.title = attrs.value(QStringLiteral("text")).toString();
                 outlines.append(o);
             }
         }
