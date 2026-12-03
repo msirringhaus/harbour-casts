@@ -10,100 +10,74 @@
 
 namespace {
 
-int fetchEpisodeCount(const QString &dbPath, int feedId)
+// Runs on a worker thread: own connection (QSqlDatabase is per thread), one
+// connection for both the count and the rows.
+EpisodeLoadResult fetchEpisodes(const QString &dbPath, int feedId, int limit)
 {
-    if (dbPath.isEmpty()) return 0;
-
-    const QString connName = QStringLiteral("casts_episode_count_%1")
-        .arg(reinterpret_cast<quintptr>(QThread::currentThreadId()));
-
-    if (QSqlDatabase::contains(connName))
-        QSqlDatabase::removeDatabase(connName);
-
-    QSqlDatabase db = QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"), connName);
-    db.setDatabaseName(dbPath);
-    if (!db.open()) {
-        QSqlDatabase::removeDatabase(connName);
-        return 0;
-    }
-
-    QSqlQuery q(db);
-    if (feedId > 0) {
-        q.prepare(QStringLiteral("SELECT COUNT(*) FROM episodes WHERE feed_id=?"));
-        q.addBindValue(feedId);
-    } else {
-        q.prepare(QStringLiteral("SELECT COUNT(*) FROM episodes"));
-    }
-    int count = 0;
-    if (q.exec() && q.next())
-        count = q.value(0).toInt();
-
-    db.close();
-    QSqlDatabase::removeDatabase(connName);
-    return count;
-}
-
-QVector<EpisodeRow> fetchEpisodeRows(const QString &dbPath, int feedId, int limit)
-{
-    QVector<EpisodeRow> rows;
-    if (dbPath.isEmpty()) return rows;
+    EpisodeLoadResult result;
+    if (dbPath.isEmpty()) return result;
 
     const QString connName = QStringLiteral("casts_episodes_%1")
         .arg(reinterpret_cast<quintptr>(QThread::currentThreadId()));
+    {
+        if (QSqlDatabase::contains(connName))
+            QSqlDatabase::removeDatabase(connName);
+        QSqlDatabase db = QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"), connName);
+        db.setDatabaseName(dbPath);
+        if (db.open()) {
+            QSqlQuery q(db);
 
-    if (QSqlDatabase::contains(connName))
-        QSqlDatabase::removeDatabase(connName);
-
-    QSqlDatabase db = QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"), connName);
-    db.setDatabaseName(dbPath);
-    if (!db.open()) {
-        QSqlDatabase::removeDatabase(connName);
-        return rows;
-    }
-
-    QSqlQuery q(db);
-    // ponytail: feedId 0 (all feeds) does a full scan + sort, fine for a few
-    // thousand rows. If it lags: CREATE INDEX idx_episodes_pub ON episodes(pub_date DESC).
-    q.prepare(QStringLiteral(
-        "SELECT e.id, e.title, e.duration_sec, e.pub_date,"
-        " e.completed, e.local_path, e.position_ms,"
-        " (q.episode_id IS NOT NULL), f.title"
-        " FROM episodes e"
-        " JOIN feeds f ON f.id = e.feed_id"
-        " LEFT JOIN queue q ON q.episode_id = e.id")
-        + (feedId > 0 ? QStringLiteral(" WHERE e.feed_id=?") : QString())
-        + QStringLiteral(
-        " ORDER BY e.pub_date DESC"
-        " LIMIT ?"));
-    if (feedId > 0)
-        q.addBindValue(feedId);
-    q.addBindValue(limit);
-
-    if (q.exec()) {
-        while (q.next()) {
-            EpisodeRow r;
-            r.id = q.value(0).toInt();
-            r.title = q.value(1).toString();
-            r.durationSec = q.value(2).toInt();
-            r.pubDate = q.value(3).toLongLong();
-            r.completed = q.value(4).toInt() != 0;
-            const QString local = q.value(5).toString();
-            r.downloaded = false;
-            if (!local.isEmpty()) {
-                QFileInfo info(local);
-                // Ignore tiny redirect/error stubs left by older builds.
-                r.downloaded = info.isFile() && info.size() >= 64 * 1024;
+            if (feedId > 0) {
+                q.prepare(QStringLiteral("SELECT COUNT(*) FROM episodes WHERE feed_id=?"));
+                q.addBindValue(feedId);
+            } else {
+                q.prepare(QStringLiteral("SELECT COUNT(*) FROM episodes"));
             }
-            r.positionMs = q.value(6).toInt();
-            r.inQueue = q.value(7).toInt() != 0;
-            r.feedTitle = q.value(8).toString();
-            rows.append(r);
-        }
-    }
+            if (q.exec() && q.next())
+                result.totalCount = q.value(0).toInt();
 
-    db.close();
+            // ponytail: feedId 0 (all feeds) does a full scan + sort, fine for a few
+            // thousand rows. If it lags: CREATE INDEX idx_episodes_pub ON episodes(pub_date DESC).
+            q.prepare(QStringLiteral(
+                "SELECT e.id, e.title, e.duration_sec, e.pub_date,"
+                " e.completed, e.local_path, e.position_ms,"
+                " (q.episode_id IS NOT NULL), f.title"
+                " FROM episodes e"
+                " JOIN feeds f ON f.id = e.feed_id"
+                " LEFT JOIN queue q ON q.episode_id = e.id")
+                + (feedId > 0 ? QStringLiteral(" WHERE e.feed_id=?") : QString())
+                + QStringLiteral(
+                " ORDER BY e.pub_date DESC"
+                " LIMIT ?"));
+            if (feedId > 0)
+                q.addBindValue(feedId);
+            q.addBindValue(limit);
+
+            if (q.exec()) {
+                while (q.next()) {
+                    EpisodeRow r;
+                    r.id = q.value(0).toInt();
+                    r.title = q.value(1).toString();
+                    r.durationSec = q.value(2).toInt();
+                    r.pubDate = q.value(3).toLongLong();
+                    r.completed = q.value(4).toInt() != 0;
+                    const QString local = q.value(5).toString();
+                    if (!local.isEmpty()) {
+                        QFileInfo info(local);
+                        // Ignore tiny redirect/error stubs left by older builds.
+                        r.downloaded = info.isFile() && info.size() >= 64 * 1024;
+                    }
+                    r.positionMs = q.value(6).toInt();
+                    r.inQueue = q.value(7).toInt() != 0;
+                    r.feedTitle = q.value(8).toString();
+                    result.rows.append(r);
+                }
+            }
+            db.close();
+        }
+    } // query/db handles gone before removeDatabase()
     QSqlDatabase::removeDatabase(connName);
-    return rows;
+    return result;
 }
 
 } // namespace
@@ -241,10 +215,8 @@ void EpisodesModel::startLoad(bool clear)
     const int feedId = m_feedId;
     const int limit = m_limit;
     m_watcher.setFuture(QtConcurrent::run([dbPath, feedId, limit, generation]() {
-        EpisodeLoadResult result;
+        EpisodeLoadResult result = fetchEpisodes(dbPath, feedId, limit);
         result.generation = generation;
-        result.totalCount = fetchEpisodeCount(dbPath, feedId);
-        result.rows = fetchEpisodeRows(dbPath, feedId, limit);
         return result;
     }));
 }

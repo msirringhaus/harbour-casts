@@ -82,7 +82,9 @@ Page {
             MenuItem {
                 text: qsTr("Load older episodes")
                 enabled: !list.model.loading
-                onClicked: list.model.loadMore()
+                // After the menu has closed: loading while it bounces back makes the
+                // list follow the growing bottom down to the last new episode.
+                onDelayedClick: list.model.loadMore()
             }
         }
 
