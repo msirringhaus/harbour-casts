@@ -65,7 +65,7 @@ Item {
             rightMargin: Theme.horizontalPageMargin
             verticalCenter: parent.verticalCenter
         }
-        source: "image://theme/icon-m-forward"
+        source: "image://theme/icon-m-10s-forward" // same as the player page
     }
 
     MouseArea {
