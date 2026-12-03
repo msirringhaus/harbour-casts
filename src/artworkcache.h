@@ -27,8 +27,6 @@ private slots:
     void onReplyFinished();
 
 private:
-    QString extensionForUrl(const QString &url) const;
-
     QNetworkAccessManager *m_nam = nullptr;
     QSet<int> m_inFlight;
     QHash<QNetworkReply *, int> m_replyFeedIds;

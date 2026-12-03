@@ -2,6 +2,8 @@
 
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
+#include <QMimeDatabase>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QNetworkRequest>
@@ -11,20 +13,12 @@
 
 namespace {
 
-bool looksLikeImage(const QByteArray &data)
+// File type from the content, not the name: some servers send e.g. a JPEG
+// under a .png URL, and Qt picks the decoder for local files by extension.
+// Invalid (not an image) for HTML error/redirect bodies.
+QMimeType imageType(const QMimeType &type)
 {
-    if (data.size() < 24)
-        return false;
-    // JPEG / PNG / GIF / WEBP (RIFF....WEBP)
-    if (uchar(data.at(0)) == 0xFF && uchar(data.at(1)) == 0xD8)
-        return true;
-    if (data.startsWith("\x89PNG\r\n\x1a\n"))
-        return true;
-    if (data.startsWith("GIF87a") || data.startsWith("GIF89a"))
-        return true;
-    if (data.size() >= 12 && data.startsWith("RIFF") && data.mid(8, 4) == "WEBP")
-        return true;
-    return false;
+    return type.name().startsWith(QLatin1String("image/")) ? type : QMimeType();
 }
 
 QString upgradeToHttps(const QString &remoteUrl)
@@ -53,15 +47,6 @@ QString ArtworkCache::cacheDir() const
     return dir;
 }
 
-QString ArtworkCache::extensionForUrl(const QString &url) const
-{
-    const QString path = QUrl(url).path().toLower();
-    if (path.endsWith(QStringLiteral(".png"))) return QStringLiteral(".png");
-    if (path.endsWith(QStringLiteral(".webp"))) return QStringLiteral(".webp");
-    if (path.endsWith(QStringLiteral(".gif"))) return QStringLiteral(".gif");
-    return QStringLiteral(".jpg");
-}
-
 QString ArtworkCache::localPath(int feedId) const
 {
     if (feedId <= 0) return QString();
@@ -72,12 +57,22 @@ QString ArtworkCache::localPath(int feedId) const
     if (matches.isEmpty()) return QString();
     const QString path = dir.filePath(matches.first());
     // Reject leftover redirect/error bodies (e.g. 167-byte CloudFront HTML).
-    QFile f(path);
-    if (!f.open(QIODevice::ReadOnly) || f.size() < 256)
+    const QFileInfo info(path);
+    if (info.size() < 256)
         return QString();
-    const QByteArray head = f.read(32);
-    if (!looksLikeImage(head))
+    const QMimeType type = imageType(
+        QMimeDatabase().mimeTypeForFile(path, QMimeDatabase::MatchContent));
+    if (!type.isValid())
         return QString();
+    // Cached under the wrong extension (before the type came from the data):
+    // rename once so QML picks the right decoder.
+    if (!type.suffixes().contains(info.suffix().toLower())) {
+        const QString fixed = dir.filePath(QString::number(feedId) + QLatin1Char('.')
+                                           + type.preferredSuffix());
+        QFile::remove(fixed); // rename() won't overwrite
+        if (QFile::rename(path, fixed))
+            return fixed;
+    }
     return path;
 }
 
@@ -130,9 +125,17 @@ void ArtworkCache::onReplyFinished()
 
     if (reply->error() == QNetworkReply::NoError) {
         const QByteArray data = reply->readAll();
-        if (looksLikeImage(data)) {
+        QMimeDatabase db;
+        const QMimeType type = imageType(db.mimeTypeForData(data));
+        if (type.isValid()) {
+            // Only URLs with an image extension (others give octet-stream).
+            const QMimeType claimed = imageType(db.mimeTypeForFile(
+                reply->url().path(), QMimeDatabase::MatchExtension));
+            if (claimed.isValid() && claimed != type)
+                qWarning() << "Artwork for feed" << feedId << "URL says" << claimed.name()
+                           << "but data is" << type.name() << reply->url();
             const QString path = cacheDir() + QLatin1Char('/')
-                + QString::number(feedId) + extensionForUrl(reply->url().toString());
+                + QString::number(feedId) + QLatin1Char('.') + type.preferredSuffix();
             QFile f(path);
             if (f.open(QIODevice::WriteOnly)) {
                 f.write(data);
