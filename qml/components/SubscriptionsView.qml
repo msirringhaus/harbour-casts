@@ -19,7 +19,9 @@ SilicaListView {
         MenuItem {
             text: qsTr("Refresh all")
             enabled: !PodcastStore.busy
-            onClicked: PodcastStore.refreshAll()
+            // After the menu has closed: feeds arriving (list resets) while it
+            // bounces back make it snap open/closed.
+            onDelayedClick: PodcastStore.refreshAll()
         }
         MenuItem {
             visible: Player.active

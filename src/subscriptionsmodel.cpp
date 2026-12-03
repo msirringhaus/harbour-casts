@@ -52,9 +52,7 @@ QHash<int, QByteArray> SubscriptionsModel::roleNames() const
 
 void SubscriptionsModel::reload()
 {
-    beginResetModel();
-    m_rows.clear();
-
+    QVector<Row> rows;
     QSqlQuery q(QStringLiteral(
         "SELECT f.id, f.title, f.image_url,"
         " (SELECT COUNT(*) FROM episodes e WHERE e.feed_id=f.id),"
@@ -70,11 +68,27 @@ void SubscriptionsModel::reload()
             : r.remoteImageUrl;
         r.episodeCount = q.value(3).toInt();
         r.unplayedCount = q.value(4).toInt();
-        m_rows.append(r);
+        rows.append(r);
         if (m_cache && !r.remoteImageUrl.isEmpty())
             m_cache->prefetch(r.id, r.remoteImageUrl);
     }
-    endResetModel();
+
+    // Same feeds in the same order (refresh, mark played): update in place, so
+    // the list, an open pull-down menu and the covers stay put. A reset would
+    // rebuild every row and make the menu snap.
+    bool sameFeeds = rows.size() == m_rows.size();
+    for (int i = 0; sameFeeds && i < rows.size(); ++i)
+        sameFeeds = rows.at(i).id == m_rows.at(i).id;
+
+    if (sameFeeds) {
+        m_rows = rows;
+        if (!m_rows.isEmpty())
+            emit dataChanged(index(0), index(m_rows.size() - 1));
+    } else { // subscribed, unsubscribed or reordered: rare, reset
+        beginResetModel();
+        m_rows = rows;
+        endResetModel();
+    }
 }
 
 void SubscriptionsModel::onArtworkCached(int feedId)

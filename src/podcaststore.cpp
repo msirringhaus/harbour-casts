@@ -524,9 +524,7 @@ void PodcastStore::markCompleted(int episodeId, bool completed)
     q.addBindValue(episodeId);
     q.exec();
     reloadEpisodeModels();
-    // Causes full reset of Subscriptions-page (Subscriptions jumps to top, artwork reloads from
-    // the local cache), but it also updates the unplayed-counter.
-    m_subscriptions->reload(); // unplayed counts
+    m_subscriptions->reload(); // unplayed counts (in place, no jump)
 }
 
 void PodcastStore::savePosition(int episodeId, int positionMs)
