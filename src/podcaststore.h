@@ -131,7 +131,7 @@ private:
     bool isUsableLocalFile(const QString &path) const;
     void clearLocalPath(int episodeId);
     void finishDownload(bool success, const QString &errorMessage = QString());
-    QString extensionForReply(QNetworkReply *reply, const QString &audioUrl) const;
+    static QString audioExtension(const QString &path);
     void resetDownloadIO();
     void issueDownloadRequest(const QUrl &url);
     bool openDownloadFile();
@@ -155,7 +155,6 @@ private:
     int m_downloadRedirects = 0;
     QString m_downloadTargetPath;
     QString m_downloadSafeName;
-    QString m_downloadSourceUrl;
 
     SubscriptionsModel *m_subscriptions = nullptr;
     EpisodesModel *m_episodes = nullptr;     // per-feed (EpisodesPage)

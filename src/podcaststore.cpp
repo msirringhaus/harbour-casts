@@ -9,6 +9,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QMimeDatabase>
 #include <QNetworkReply>
 #include <QNetworkRequest>
 #include <QRegularExpression>
@@ -691,29 +692,16 @@ void PodcastStore::clearLocalPath(int episodeId)
     q.exec();
 }
 
-QString PodcastStore::extensionForReply(QNetworkReply *reply, const QString &audioUrl) const
+// File extension from the downloaded data, like the artwork cache: URLs and
+// Content-Type headers often lie (tracking redirects, application/octet-stream).
+QString PodcastStore::audioExtension(const QString &path)
 {
-    const QUrl finalUrl = reply ? reply->url() : QUrl(audioUrl);
-    const QString path = finalUrl.path().toLower();
-    if (path.endsWith(QLatin1String(".m4a")) || path.endsWith(QLatin1String(".aac")))
-        return QStringLiteral(".m4a");
-    if (path.endsWith(QLatin1String(".ogg")) || path.endsWith(QLatin1String(".opus")))
-        return QStringLiteral(".ogg");
-    if (path.endsWith(QLatin1String(".flac")))
-        return QStringLiteral(".flac");
-    if (path.endsWith(QLatin1String(".mp3")))
-        return QStringLiteral(".mp3");
-
-    const QByteArray ctype = reply
-        ? reply->header(QNetworkRequest::ContentTypeHeader).toByteArray().toLower()
-        : QByteArray();
-    if (ctype.contains("mp4") || ctype.contains("m4a") || ctype.contains("aac"))
-        return QStringLiteral(".m4a");
-    if (ctype.contains("ogg") || ctype.contains("opus"))
-        return QStringLiteral(".ogg");
-    if (ctype.contains("flac"))
-        return QStringLiteral(".flac");
-    return QStringLiteral(".mp3");
+    const QMimeType type = QMimeDatabase().mimeTypeForFile(path, QMimeDatabase::MatchContent);
+    if (type.name().startsWith(QLatin1String("audio/")) && !type.preferredSuffix().isEmpty())
+        return QLatin1Char('.') + type.preferredSuffix();
+    if (type.inherits(QStringLiteral("video/mp4")))
+        return QStringLiteral(".m4a"); // MP4 container with audio only
+    return QStringLiteral(".mp3"); // what most podcasts are
 }
 
 void PodcastStore::downloadEpisode(int episodeId)
@@ -724,7 +712,6 @@ void PodcastStore::downloadEpisode(int episodeId)
     m_downloadRedirects = 0;
     m_downloadTargetPath.clear();
     m_downloadSafeName.clear();
-    m_downloadSourceUrl.clear();
     emit downloadStateChanged();
 
     QSqlQuery q;
@@ -756,7 +743,6 @@ void PodcastStore::downloadEpisode(int episodeId)
     m_downloadPercent = 0;
     m_downloadRedirects = 0;
     m_downloadSafeName = safe;
-    m_downloadSourceUrl = audioUrl;
     m_downloadTargetPath = downloadsDir() + QLatin1Char('/') + safe + QStringLiteral(".part");
     QFile::remove(m_downloadTargetPath);
 
@@ -858,8 +844,8 @@ void PodcastStore::onDownloadFinished()
 
     QString finalPath;
     if (ok) {
-        const QString ext = extensionForReply(reply, m_downloadSourceUrl);
-        finalPath = downloadsDir() + QLatin1Char('/') + m_downloadSafeName + ext;
+        finalPath = downloadsDir() + QLatin1Char('/') + m_downloadSafeName
+                    + audioExtension(m_downloadTargetPath);
         QFile::remove(finalPath);
         if (!QFile::rename(m_downloadTargetPath, finalPath)) {
             ok = QFile::copy(m_downloadTargetPath, finalPath);
@@ -910,7 +896,6 @@ void PodcastStore::finishDownload(bool success, const QString &errorMessage)
     m_downloadRedirects = 0;
     m_downloadTargetPath.clear();
     m_downloadSafeName.clear();
-    m_downloadSourceUrl.clear();
     emit downloadStateChanged();
     emit downloadProgress(0, 0);
 
