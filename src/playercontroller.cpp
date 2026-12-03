@@ -6,7 +6,6 @@
 #include <QTime>
 #include <QMediaContent>
 #include <QSettings>
-#include <QSqlQuery>
 #include <QUrl>
 
 PlayerController::PlayerController(QObject *parent)
@@ -73,15 +72,8 @@ void PlayerController::loadEpisodeMetadata(int episodeId)
 {
     m_episodeId = episodeId;
     m_title = m_store ? m_store->episodeTitle(episodeId) : QString();
-    m_feedTitle.clear();
-
-    QSqlQuery q;
-    q.prepare(QStringLiteral(
-        "SELECT f.title FROM feeds f"
-        " JOIN episodes e ON e.feed_id=f.id WHERE e.id=?"));
-    q.addBindValue(episodeId);
-    if (q.exec() && q.next())
-        m_feedTitle = q.value(0).toString();
+    m_feedTitle = m_store ? m_store->episodeInfo(episodeId).value(QStringLiteral("feedTitle")).toString()
+                          : QString();
 }
 
 void PlayerController::applyPlaybackRate()
