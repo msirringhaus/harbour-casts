@@ -23,7 +23,6 @@ class PodcastStore : public QObject
     Q_PROPERTY(int refreshingFeedId READ refreshingFeedId NOTIFY refreshingFeedChanged)
     Q_PROPERTY(bool autoDeleteFinished READ autoDeleteFinished WRITE setAutoDeleteFinished NOTIFY settingsChanged)
     Q_PROPERTY(bool autoQueueDownloads READ autoQueueDownloads WRITE setAutoQueueDownloads NOTIFY settingsChanged)
-    Q_PROPERTY(QString statusMessage READ statusMessage NOTIFY statusMessageChanged)
     Q_PROPERTY(int queueCount READ queueCount NOTIFY queueChanged)
     Q_PROPERTY(QString lastError READ lastError NOTIFY lastErrorChanged)
     Q_PROPERTY(SubscriptionsModel *subscriptionsModel READ subscriptionsModel CONSTANT)
@@ -39,7 +38,6 @@ class PodcastStore : public QObject
     Q_PROPERTY(bool downloading READ downloading NOTIFY downloadStateChanged)
     Q_PROPERTY(int downloadingEpisodeId READ downloadingEpisodeId NOTIFY downloadStateChanged)
     Q_PROPERTY(int downloadPercent READ downloadPercent NOTIFY downloadProgress)
-    Q_PROPERTY(QString downloadTitle READ downloadTitle NOTIFY downloadStateChanged)
 
 public:
     explicit PodcastStore(QObject *parent = nullptr);
@@ -54,7 +52,6 @@ public:
     bool autoQueueDownloads() const;
     void setAutoQueueDownloads(bool on);
     static QString statePath(); // INI next to casts.db (settings + player state)
-    QString statusMessage() const { return m_statusMessage; }
     int queueCount() const { return m_queueCount; }
     QString lastError() const { return m_lastError; }
 
@@ -71,7 +68,6 @@ public:
     bool downloading() const { return m_downloadReply != nullptr; }
     int downloadingEpisodeId() const { return m_downloadEpisodeId; }
     int downloadPercent() const { return m_downloadPercent; }
-    QString downloadTitle() const { return m_downloadTitle; }
 
     Q_INVOKABLE bool init();
     Q_INVOKABLE void addFeed(const QString &url);
@@ -114,7 +110,6 @@ signals:
     void busyChanged();
     void refreshingFeedChanged();
     void settingsChanged();
-    void statusMessageChanged();
     void lastErrorChanged();
     void queueChanged();
     void feedAdded(int feedId);
@@ -138,7 +133,6 @@ private slots:
 
 private:
     void setBusy(bool busy);
-    void setStatus(const QString &message);
     void setError(const QString &message);
     QString normalizeFeedUrl(const QString &url) const;
     void fetchFeed(const QString &url, int existingFeedId = -1);
@@ -171,23 +165,19 @@ private:
     QNetworkReply *m_downloadReply = nullptr;
     QFile *m_downloadFile = nullptr;
     QVector<PendingFeedFetch> m_feedFetchQueue;
-    int m_feedFetchTotal = 0;
     QString m_pendingFeedUrl;
     int m_pendingFeedId = -1;
     int m_downloadEpisodeId = 0;
     int m_downloadPercent = 0;
     int m_downloadRedirects = 0;
-    qint64 m_downloadBytes = 0;
     QString m_downloadTargetPath;
     QString m_downloadSafeName;
-    QString m_downloadTitle;
     QString m_downloadSourceUrl;
 
     SubscriptionsModel *m_subscriptions = nullptr;
     EpisodesModel *m_episodes = nullptr;     // per-feed (EpisodesPage)
     EpisodesModel *m_allEpisodes = nullptr;  // all feeds (Episodes tab)
     bool m_busy = false;
-    QString m_statusMessage;
     QString m_lastError;
     int m_queueCount = 0;
     int m_openFeedId = 0;

@@ -149,16 +149,8 @@ void PodcastStore::setBusy(bool busy)
     emit busyChanged();
 }
 
-void PodcastStore::setStatus(const QString &message)
-{
-    if (m_statusMessage == message) return;
-    m_statusMessage = message;
-    emit statusMessageChanged();
-}
-
 void PodcastStore::setError(const QString &message)
 {
-    setStatus(QString());
     if (m_lastError == message) {
         if (!message.isEmpty()) emit error(message);
         return;
@@ -237,8 +229,6 @@ void PodcastStore::fetchFeed(const QString &url, int existingFeedId)
     item.url = url;
     item.feedId = existingFeedId;
     m_feedFetchQueue.append(item);
-    if (m_feedFetchTotal < m_feedFetchQueue.size() + (m_feedReply ? 1 : 0))
-        m_feedFetchTotal = m_feedFetchQueue.size() + (m_feedReply ? 1 : 0);
     startNextFeedFetch();
 }
 
@@ -253,7 +243,6 @@ void PodcastStore::startNextFeedFetch()
         m_feedFetchQueue.clear();
 
     if (m_feedFetchQueue.isEmpty()) {
-        m_feedFetchTotal = 0;
         setBusy(false);
         emit refreshingFeedChanged();
         return;
@@ -263,13 +252,6 @@ void PodcastStore::startNextFeedFetch()
     m_pendingFeedUrl = next.url;
     m_pendingFeedId = next.feedId;
     setBusy(true);
-
-    const int done = m_feedFetchTotal - m_feedFetchQueue.size();
-    if (m_feedFetchTotal > 1) {
-        setStatus(tr("Fetching feed %1 of %2…").arg(done).arg(m_feedFetchTotal));
-    } else {
-        setStatus(tr("Fetching feed…"));
-    }
 
     QNetworkRequest req;
     configureRequest(&req, QUrl(next.url));
@@ -400,11 +382,6 @@ void PodcastStore::ingestFeed(const ParsedFeed &feed, int existingFeedId)
     emit episodesChanged();
 
     setError(QString());
-    if (initialImport && feed.episodes.size() > importLimit) {
-        setStatus(tr("Subscribed to %1 · %2 recent episodes").arg(feed.title).arg(imported));
-    } else {
-        setStatus(tr("Subscribed to %1 · %2 episodes").arg(feed.title).arg(imported));
-    }
 }
 
 void PodcastStore::removeFeed(int feedId)
@@ -448,7 +425,6 @@ void PodcastStore::importOpmlFile(const QString &pathOrUrl)
         return;
     }
     if (!checkNetworkAccess()) return;
-    setStatus(tr("Importing %1 feeds…").arg(outlines.size()));
     for (const OpmlOutline &o : outlines) {
         if (!o.xmlUrl.trimmed().isEmpty())
             fetchFeed(o.xmlUrl.trimmed());
@@ -699,7 +675,6 @@ void PodcastStore::issueDownloadRequest(const QUrl &url)
             [this](qint64 received, qint64 total) {
                 // Ignore tiny redirect payloads in the UI.
                 if (!m_downloadFile) return;
-                m_downloadBytes = received;
                 int percent = 0;
                 if (total > 0)
                     percent = int(qMin(qint64(100), (received * 100) / total));
@@ -709,12 +684,6 @@ void PodcastStore::issueDownloadRequest(const QUrl &url)
                     m_downloadPercent = percent;
                     emit downloadProgress(m_downloadEpisodeId, m_downloadPercent);
                 }
-                if (percent >= 0)
-                    setStatus(tr("Downloading “%1”… %2%").arg(m_downloadTitle).arg(percent));
-                else
-                    setStatus(tr("Downloading “%1”… %2 KB")
-                                  .arg(m_downloadTitle)
-                                  .arg(received / 1024));
             });
     connect(m_downloadReply, &QNetworkReply::finished,
             this, &PodcastStore::onDownloadFinished);
@@ -776,8 +745,6 @@ void PodcastStore::deletePlayedDownloads(int feedId, int keepEpisodeId)
     for (int id : ids)
         clearLocalPath(id);
 
-    setStatus(ids.isEmpty() ? tr("No played downloads to delete")
-                            : tr("Deleted %n played download(s)", "", ids.size()));
     if (!ids.isEmpty()) {
         emit downloadStateChanged();
         reloadEpisodeModels();
@@ -829,11 +796,9 @@ void PodcastStore::downloadEpisode(int episodeId)
     resetDownloadIO();
     m_downloadEpisodeId = 0;
     m_downloadPercent = 0;
-    m_downloadBytes = 0;
     m_downloadRedirects = 0;
     m_downloadTargetPath.clear();
     m_downloadSafeName.clear();
-    m_downloadTitle.clear();
     m_downloadSourceUrl.clear();
     emit downloadStateChanged();
 
@@ -844,7 +809,6 @@ void PodcastStore::downloadEpisode(int episodeId)
 
     const QString existing = q.value(2).toString();
     if (isUsableLocalFile(existing)) {
-        setStatus(tr("Already downloaded"));
         emit downloadFinished(episodeId, true);
         reloadEpisodeModels();
         return;
@@ -870,16 +834,13 @@ void PodcastStore::downloadEpisode(int episodeId)
 
     m_downloadEpisodeId = episodeId;
     m_downloadPercent = 0;
-    m_downloadBytes = 0;
     m_downloadRedirects = 0;
-    m_downloadTitle = title;
     m_downloadSafeName = safe;
     m_downloadSourceUrl = audioUrl;
     m_downloadTargetPath = downloadsDir() + QLatin1Char('/') + safe + QStringLiteral(".part");
     QFile::remove(m_downloadTargetPath);
 
     emit downloadProgress(m_downloadEpisodeId, 0);
-    setStatus(tr("Downloading “%1”…").arg(m_downloadTitle));
     reloadEpisodeModels();
 
     qWarning() << "Download start" << audioUrl << "-> dir" << downloadsDir();
@@ -943,9 +904,6 @@ void PodcastStore::onDownloadFinished()
             return;
         }
 
-        setStatus(tr("Downloading “%1”… (redirect %2)")
-                      .arg(m_downloadTitle)
-                      .arg(m_downloadRedirects));
         issueDownloadRequest(next);
         return;
     }
@@ -955,7 +913,6 @@ void PodcastStore::onDownloadFinished()
         m_downloadFile->write(reply->readAll());
 
     const int epId = m_downloadEpisodeId;
-    const QString title = m_downloadTitle;
     QString err;
 
     const QByteArray ctype = reply->header(QNetworkRequest::ContentTypeHeader).toByteArray().toLower();
@@ -1008,7 +965,6 @@ void PodcastStore::onDownloadFinished()
         if (autoQueueDownloads())
             addToQueue(epId); // no-op if already queued (INSERT OR IGNORE)
         finishDownload(true);
-        setStatus(tr("Downloaded “%1”").arg(title));
     } else {
         QFile::remove(m_downloadTargetPath);
         if (err.isEmpty())
@@ -1032,11 +988,9 @@ void PodcastStore::finishDownload(bool success, const QString &errorMessage)
     const int epId = m_downloadEpisodeId;
     m_downloadEpisodeId = 0;
     m_downloadPercent = 0;
-    m_downloadBytes = 0;
     m_downloadRedirects = 0;
     m_downloadTargetPath.clear();
     m_downloadSafeName.clear();
-    m_downloadTitle.clear();
     m_downloadSourceUrl.clear();
     emit downloadStateChanged();
     emit downloadProgress(0, 0);

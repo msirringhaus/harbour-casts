@@ -35,10 +35,6 @@ SilicaListView {
             text: qsTr("Now playing")
             onClicked: pageStack.push(Qt.resolvedUrl("../pages/PlayerPage.qml"))
         }
-        MenuLabel {
-            visible: text.length > 0
-            text: PodcastStore.statusMessage
-        }
     }
 
     PushUpMenu {
