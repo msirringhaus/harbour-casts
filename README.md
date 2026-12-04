@@ -4,6 +4,8 @@ Native podcast player for [Sailfish OS](https://sailfishos.org/). No trackers, n
 
 **Version:** 2.0.0 · **License:** [BSD-3-Clause](LICENSE) · **Targets:** aarch64 and armv7hl
 
+This is a fork of [harbour-casts](https://github.com/coagulalabs/harbour-casts), which extends the UI using the private modules of Silica. So no Jolla store possible, but much nicer UX.
+
 ## Features
 
 - **Tabbed main view:** Subscriptions, Episodes (all episodes of all podcasts, newest first) and Queue
@@ -90,8 +92,8 @@ SFDK=/path/to/sfdk ./scripts/build.sh
 
 ## Credits
 
-HotPods is a fork of [harbour-casts](https://github.com/coagulalabs/harbour-casts) by crows
-(coagulalabs), released under the BSD 3-Clause license.
+HotPods is a fork of [harbour-casts](https://github.com/coagulalabs/harbour-casts) by 
+coagulalabs, released under the BSD 3-Clause license.
 
 ## License
 
