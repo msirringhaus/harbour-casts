@@ -52,8 +52,8 @@ smoke_source() {
         fail "README version does not match SPEC ($spec_ver)"
     fi
 
-    if grep -q '^Name=Casts$' "$ROOT/harbour-hotpod.desktop"; then
-        pass "desktop Name=Casts"
+    if grep -q '^Name=HotPod$' "$ROOT/harbour-hotpod.desktop"; then
+        pass "desktop Name=HotPod"
     else
         fail "desktop Name unexpected"
     fi

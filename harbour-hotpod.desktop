@@ -3,7 +3,7 @@ Type=Application
 X-Nemo-Application-Type=silica-qt5
 Icon=harbour-hotpod
 Exec=harbour-hotpod
-Name=Casts
+Name=HotPod
 Comment=Podcast player for Sailfish OS
 
 [X-Sailjail]

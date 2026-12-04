@@ -10,6 +10,8 @@ include /etc/sailjail/permissions/Compatibility.permission
 # Podcast database, downloads, and cached artwork.
 noblacklist @{HOME}/.local/share/harbour-hotpod
 noblacklist @{HOME}/.cache/harbour-hotpod
+noblacklist @{HOME}/Downloads/HotPods
+# Episodes downloaded by harbour-casts (paths kept when copying its database).
 noblacklist @{HOME}/Downloads/Casts
 
 # Session audio playback.

@@ -13,7 +13,7 @@ ApplicationWindow {
     // App-wide error banners (all pages). Banner only, nothing kept in Events.
     Notification {
         id: errorNotification
-        appName: "Casts"
+        appName: "HotPod"
         isTransient: true
     }
 
@@ -22,7 +22,7 @@ ApplicationWindow {
         // Qt 5.6: plain block, the signal's `message` is in scope.
         // (`onError: function(message) {...}` is Qt 5.15 syntax and silently never runs here.)
         onError: {
-            errorNotification.previewSummary = qsTr("Casts");
+            errorNotification.previewSummary = qsTr("HotPod");
             errorNotification.previewBody = message;
             // New banner per error instead of updating the previous one
             // (guarded: property name not verified against this Nemo version).
@@ -44,7 +44,7 @@ ApplicationWindow {
         }
 
         serviceName: "harbour-hotpod"
-        identity: "Casts"
+        identity: "HotPod"
 
         canControl: true
         canPlay: Player.active

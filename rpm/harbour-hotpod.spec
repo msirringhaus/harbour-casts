@@ -4,7 +4,7 @@ Summary:    Native podcast player for Sailfish OS
 Version:    2.0.0
 Release:    1
 License:    BSD-3-Clause
-URL:        https://github.com/coagulalabs/harbour-casts
+URL:        https://github.com/msirringhaus/harbour-casts
 Source0:    %{name}-%{version}.tar.bz2
 Requires:   sailfishsilica-qt5 >= 0.10.9
 Requires:   amber-qml-plugin-mpris
@@ -18,10 +18,12 @@ BuildRequires:  pkgconfig(Qt5Quick)
 BuildRequires:  desktop-file-utils
 
 %description
-Casts is a native podcast player for Sailfish OS. Subscribe via RSS URL
-or OPML import, stream or download episodes, read show notes, manage a
-playback queue, adjust speed, set a sleep timer, and resume where you
-left off.
+HotPod is a native podcast player for Sailfish OS. Subscribe via RSS URL
+or OPML import, browse all episodes in one chronological list, stream or
+download episodes, read show notes, and keep a priority queue that plays
+the next episode automatically. Includes playback speed, a sleep timer,
+lock screen and headset controls, and resumes where you left off.
+Fork of harbour-casts.
 
 
 %prep

@@ -10,7 +10,7 @@ CoverBackground {
 
         Label {
             anchors.horizontalCenter: parent.horizontalCenter
-            text: Player.active ? Player.title : qsTr("Casts")
+            text: Player.active ? Player.title : qsTr("HotPod")
             font.pixelSize: Theme.fontSizeMedium
             font.bold: true
             horizontalAlignment: Text.AlignHCenter
