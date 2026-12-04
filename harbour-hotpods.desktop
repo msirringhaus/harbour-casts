@@ -1,12 +1,12 @@
 [Desktop Entry]
 Type=Application
 X-Nemo-Application-Type=silica-qt5
-Icon=harbour-hotpod
-Exec=harbour-hotpod
-Name=HotPod
+Icon=harbour-hotpods
+Exec=harbour-hotpods
+Name=HotPods
 Comment=Podcast player for Sailfish OS
 
 [X-Sailjail]
-OrganizationName=harbour-hotpod
-ApplicationName=harbour-hotpod
+OrganizationName=harbour-hotpods
+ApplicationName=harbour-hotpods
 Permissions=Internet;UserDirs;Downloads;Audio;Compatibility

@@ -104,7 +104,7 @@ void ArtworkCache::prefetch(int feedId, const QString &remoteUrl)
     QNetworkRequest req;
     req.setUrl(QUrl(upgradeToHttps(remoteUrl)));
     req.setRawHeader("User-Agent",
-                     "Mozilla/5.0 (Mobile; Sailfish; rv:1.0) harbour-hotpod/2.0");
+                     "Mozilla/5.0 (Mobile; Sailfish; rv:1.0) harbour-hotpods/2.0");
     req.setRawHeader("Accept", "image/*,*/*;q=0.2");
     req.setAttribute(QNetworkRequest::FollowRedirectsAttribute, true);
     QNetworkReply *reply = m_nam->get(req);

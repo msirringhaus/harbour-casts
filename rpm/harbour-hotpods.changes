@@ -11,7 +11,7 @@
 - Settings: auto-queue downloads, auto-delete finished downloads
 - Lists keep their scroll position on updates; faster "Refresh all"
 - Fix cover art cache on restart, error notifications, theme icons
-- Renamed to HotPod (fork of harbour-casts); downloads go to ~/Downloads/HotPods
+- Renamed to HotPods (fork of harbour-casts); downloads go to ~/Downloads/HotPods
 
 * Fri Aug 07 2026 Open Source Developer
 - v1.1.5: Fix OPML import file picker and multi-feed subscribe queue

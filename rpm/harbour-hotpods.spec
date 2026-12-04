@@ -1,4 +1,4 @@
-Name:       harbour-hotpod
+Name:       harbour-hotpods
 
 Summary:    Native podcast player for Sailfish OS
 Version:    2.0.0
@@ -18,7 +18,7 @@ BuildRequires:  pkgconfig(Qt5Quick)
 BuildRequires:  desktop-file-utils
 
 %description
-HotPod is a native podcast player for Sailfish OS. Subscribe via RSS URL
+HotPods is a native podcast player for Sailfish OS. Subscribe via RSS URL
 or OPML import, browse all episodes in one chronological list, stream or
 download episodes, read show notes, and keep a priority queue that plays
 the next episode automatically. Includes playback speed, a sleep timer,
@@ -49,5 +49,5 @@ desktop-file-install --delete-original       \
 %{_bindir}/%{name}
 %{_datadir}/%{name}
 %{_datadir}/applications/%{name}.desktop
-%{_sysconfdir}/sailjail/applications/harbour-hotpod.profile
+%{_sysconfdir}/sailjail/applications/harbour-hotpods.profile
 %{_datadir}/icons/hicolor/*/apps/%{name}.png

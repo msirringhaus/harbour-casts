@@ -541,7 +541,7 @@ void PodcastStore::configureRequest(QNetworkRequest *req, const QUrl &url, bool 
     req->setUrl(url);
     // Browser-like UA: some CDNs reject short custom agents.
     req->setRawHeader("User-Agent",
-                      "Mozilla/5.0 (Mobile; Sailfish; rv:1.0) harbour-hotpod/2.0");
+                      "Mozilla/5.0 (Mobile; Sailfish; rv:1.0) harbour-hotpods/2.0");
     req->setRawHeader("Accept", "*/*");
     req->setAttribute(QNetworkRequest::FollowRedirectsAttribute, followRedirects);
 }

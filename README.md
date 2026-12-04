@@ -1,4 +1,4 @@
-# HotPod
+# HotPods
 
 Native podcast player for [Sailfish OS](https://sailfishos.org/). No trackers, no ads, full offline support.
 
@@ -23,26 +23,39 @@ Native podcast player for [Sailfish OS](https://sailfishos.org/). No trackers, n
 Build the RPM (see below) and install it on the device:
 
 ```bash
-pkcon install-local harbour-hotpod-2.0.0-1.aarch64.rpm
+pkcon install-local harbour-hotpods-2.0.0-1.aarch64.rpm
 # or on older 32-bit devices:
-pkcon install-local harbour-hotpod-2.0.0-1.armv7hl.rpm
+pkcon install-local harbour-hotpods-2.0.0-1.armv7hl.rpm
 ```
 
-HotPod can be installed next to harbour-casts; they don't share any files.
+HotPods can be installed next to harbour-casts; they don't share any files.
 
 ### Moving over from harbour-casts
 
-HotPod uses its own data folders, so it starts without subscriptions. To take your
+HotPods uses its own data folders, so it starts without subscriptions. To take your
 subscriptions, queue and playback positions along, copy the data once while both apps are
-closed (start HotPod once first, so its folders exist):
+closed (start HotPods once first, so its folders exist):
 
 ```bash
-cp ~/.local/share/harbour-casts/harbour-casts/casts.db  ~/.local/share/harbour-hotpod/harbour-hotpod/
-cp ~/.local/share/harbour-casts/harbour-casts/state.ini ~/.local/share/harbour-hotpod/harbour-hotpod/
+cp ~/.local/share/harbour-casts/harbour-casts/casts.db  ~/.local/share/harbour-hotpods/harbour-hotpods/
+cp ~/.local/share/harbour-casts/harbour-casts/state.ini ~/.local/share/harbour-hotpods/harbour-hotpods/
 ```
 
-Downloaded episodes keep working (their paths are stored in the database). Cover art is
-fetched again. Afterwards harbour-casts can be uninstalled.
+Cover art is fetched again. For episodes downloaded with harbour-casts (`~/Downloads/Casts/`),
+either:
+
+- **move them over:** move the files and update the stored paths once (both apps closed):
+
+  ```bash
+  mkdir -p ~/Downloads/HotPods
+  mv ~/Downloads/Casts/* ~/Downloads/HotPods/
+  sqlite3 ~/.local/share/harbour-hotpods/harbour-hotpods/casts.db \
+    "UPDATE episodes SET local_path = replace(local_path, '/Downloads/Casts/', '/Downloads/HotPods/');"
+  ```
+
+- **or download them again** in HotPods (and delete `~/Downloads/Casts/`).
+
+Afterwards harbour-casts can be uninstalled.
 
 ## Build
 
@@ -65,8 +78,8 @@ SFDK=/path/to/sfdk ./scripts/build.sh
 
 | Path | Purpose |
 |------|---------|
-| `~/.local/share/harbour-hotpod/harbour-hotpod/` | SQLite database (`casts.db`), settings and player state (`state.ini`) |
-| `~/.cache/harbour-hotpod/harbour-hotpod/artwork/` | Cached podcast artwork |
+| `~/.local/share/harbour-hotpods/harbour-hotpods/` | SQLite database (`casts.db`), settings and player state (`state.ini`) |
+| `~/.cache/harbour-hotpods/harbour-hotpods/artwork/` | Cached podcast artwork |
 | `~/Downloads/HotPods/` | Downloaded episodes |
 
 ## Stack
@@ -77,7 +90,7 @@ SFDK=/path/to/sfdk ./scripts/build.sh
 
 ## Credits
 
-HotPod is a fork of [harbour-casts](https://github.com/coagulalabs/harbour-casts) by crows
+HotPods is a fork of [harbour-casts](https://github.com/coagulalabs/harbour-casts) by crows
 (coagulalabs), released under the BSD 3-Clause license.
 
 ## License

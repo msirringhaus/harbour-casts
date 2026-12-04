@@ -1,6 +1,6 @@
 import QtQuick 2.0
 import Sailfish.Silica 1.0
-import harbour.hotpod 1.0
+import harbour.hotpods 1.0
 
 CoverBackground {
     Column {
@@ -10,7 +10,7 @@ CoverBackground {
 
         Label {
             anchors.horizontalCenter: parent.horizontalCenter
-            text: Player.active ? Player.title : qsTr("HotPod")
+            text: Player.active ? Player.title : qsTr("HotPods")
             font.pixelSize: Theme.fontSizeMedium
             font.bold: true
             horizontalAlignment: Text.AlignHCenter

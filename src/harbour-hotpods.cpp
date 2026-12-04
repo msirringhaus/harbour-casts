@@ -37,11 +37,11 @@ static QObject *playerProvider(QQmlEngine *, QJSEngine *)
 
 int main(int argc, char *argv[])
 {
-    qmlRegisterSingletonType<PodcastStore>("harbour.hotpod", 1, 0, "PodcastStore", storeProvider);
-    qmlRegisterSingletonType<PlayerController>("harbour.hotpod", 1, 0, "Player", playerProvider);
-    qmlRegisterUncreatableType<SubscriptionsModel>("harbour.hotpod", 1, 0, "SubscriptionsModel",
+    qmlRegisterSingletonType<PodcastStore>("harbour.hotpods", 1, 0, "PodcastStore", storeProvider);
+    qmlRegisterSingletonType<PlayerController>("harbour.hotpods", 1, 0, "Player", playerProvider);
+    qmlRegisterUncreatableType<SubscriptionsModel>("harbour.hotpods", 1, 0, "SubscriptionsModel",
         QStringLiteral("Use PodcastStore.subscriptionsModel"));
-    qmlRegisterUncreatableType<EpisodesModel>("harbour.hotpod", 1, 0, "EpisodesModel",
+    qmlRegisterUncreatableType<EpisodesModel>("harbour.hotpods", 1, 0, "EpisodesModel",
         QStringLiteral("Use PodcastStore.episodesModel"));
 
     return SailfishApp::main(argc, argv);

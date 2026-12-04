@@ -2,7 +2,7 @@ import QtQuick 2.0
 import Sailfish.Silica 1.0
 import Amber.Mpris 1.0
 import Nemo.Notifications 1.0
-import harbour.hotpod 1.0
+import harbour.hotpods 1.0
 import "pages"
 
 ApplicationWindow {
@@ -13,7 +13,7 @@ ApplicationWindow {
     // App-wide error banners (all pages). Banner only, nothing kept in Events.
     Notification {
         id: errorNotification
-        appName: "HotPod"
+        appName: "HotPods"
         isTransient: true
     }
 
@@ -22,7 +22,7 @@ ApplicationWindow {
         // Qt 5.6: plain block, the signal's `message` is in scope.
         // (`onError: function(message) {...}` is Qt 5.15 syntax and silently never runs here.)
         onError: {
-            errorNotification.previewSummary = qsTr("HotPod");
+            errorNotification.previewSummary = qsTr("HotPods");
             errorNotification.previewBody = message;
             // New banner per error instead of updating the previous one
             // (guarded: property name not verified against this Nemo version).
@@ -43,8 +43,8 @@ ApplicationWindow {
             seeked(Player.position);
         }
 
-        serviceName: "harbour-hotpod"
-        identity: "HotPod"
+        serviceName: "harbour-hotpods"
+        identity: "HotPods"
 
         canControl: true
         canPlay: Player.active
