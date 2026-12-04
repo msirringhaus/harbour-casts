@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Unit + smoke tests for harbour-casts.
+# Unit + smoke tests for harbour-hotpod.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -19,11 +19,11 @@ smoke_source() {
     local f
 
     for f in \
-        harbour-casts.pro \
-        harbour-casts.desktop \
-        rpm/harbour-casts.spec \
-        rpm/harbour-casts.profile \
-        qml/harbour-casts.qml \
+        harbour-hotpod.pro \
+        harbour-hotpod.desktop \
+        rpm/harbour-hotpod.spec \
+        rpm/harbour-hotpod.profile \
+        qml/harbour-hotpod.qml \
         qml/pages/SubscriptionsPage.qml \
         qml/pages/EpisodesPage.qml \
         qml/pages/PlayerPage.qml \
@@ -45,20 +45,20 @@ smoke_source() {
 
     # Version consistency: README / SPEC / desktop Name
     local spec_ver
-    spec_ver=$(awk '/^Version:/{print $2; exit}' "$ROOT/rpm/harbour-casts.spec")
+    spec_ver=$(awk '/^Version:/{print $2; exit}' "$ROOT/rpm/harbour-hotpod.spec")
     if grep -q "Version:\*\* ${spec_ver}" "$ROOT/README.md" || grep -q "\*\*Version:\*\* ${spec_ver}" "$ROOT/README.md"; then
         pass "README version matches SPEC ($spec_ver)"
     else
         fail "README version does not match SPEC ($spec_ver)"
     fi
 
-    if grep -q '^Name=Casts$' "$ROOT/harbour-casts.desktop"; then
+    if grep -q '^Name=Casts$' "$ROOT/harbour-hotpod.desktop"; then
         pass "desktop Name=Casts"
     else
         fail "desktop Name unexpected"
     fi
 
-    if grep -q 'Permissions=Internet;UserDirs;Downloads;Audio;Compatibility' "$ROOT/harbour-casts.desktop"; then
+    if grep -q 'Permissions=Internet;UserDirs;Downloads;Audio;Compatibility' "$ROOT/harbour-hotpod.desktop"; then
         pass "desktop sailjail permissions present"
     else
         fail "desktop sailjail permissions missing"
@@ -79,7 +79,7 @@ smoke_source() {
 
     # Icon sizes required by SAILFISHAPP_ICONS
     for size in 86x86 108x108 128x128 172x172; do
-        if [[ -s "$ROOT/icons/$size/harbour-casts.png" ]]; then
+        if [[ -s "$ROOT/icons/$size/harbour-hotpod.png" ]]; then
             pass "icon $size"
         else
             fail "missing icon $size"
@@ -91,7 +91,7 @@ smoke_rpms() {
     section "Smoke: RPM artefacts"
     local rpm found=0
     shopt -s nullglob
-    local rpms=("$ROOT"/dist/harbour-casts-*.rpm "$ROOT"/RPMS/harbour-casts-*.rpm)
+    local rpms=("$ROOT"/dist/harbour-hotpod-*.rpm "$ROOT"/RPMS/harbour-hotpod-*.rpm)
     # Unique by basename
     declare -A seen=()
     for rpm in "${rpms[@]}"; do
@@ -192,7 +192,7 @@ run_sfdk_check() {
     local rpm
     shopt -s nullglob
     local any=0
-    for rpm in "$ROOT"/dist/harbour-casts-*.rpm; do
+    for rpm in "$ROOT"/dist/harbour-hotpod-*.rpm; do
         any=1
         local base out rc=0
         base=$(basename "$rpm")

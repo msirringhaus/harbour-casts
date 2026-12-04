@@ -1,4 +1,4 @@
-Name:       harbour-casts
+Name:       harbour-hotpod
 
 Summary:    Native podcast player for Sailfish OS
 Version:    2.0.0
@@ -47,5 +47,5 @@ desktop-file-install --delete-original       \
 %{_bindir}/%{name}
 %{_datadir}/%{name}
 %{_datadir}/applications/%{name}.desktop
-%{_sysconfdir}/sailjail/applications/harbour-casts.profile
+%{_sysconfdir}/sailjail/applications/harbour-hotpod.profile
 %{_datadir}/icons/hicolor/*/apps/%{name}.png

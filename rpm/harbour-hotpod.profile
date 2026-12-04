@@ -1,4 +1,4 @@
-# harbour-casts application profile
+# harbour-hotpod application profile
 
 include /etc/sailjail/permissions/Base.permission
 include /etc/sailjail/permissions/Internet.permission
@@ -8,8 +8,8 @@ include /etc/sailjail/permissions/Audio.permission
 include /etc/sailjail/permissions/Compatibility.permission
 
 # Podcast database, downloads, and cached artwork.
-noblacklist @{HOME}/.local/share/harbour-casts
-noblacklist @{HOME}/.cache/harbour-casts
+noblacklist @{HOME}/.local/share/harbour-hotpod
+noblacklist @{HOME}/.cache/harbour-hotpod
 noblacklist @{HOME}/Downloads/Casts
 
 # Session audio playback.

@@ -1,4 +1,4 @@
-TARGET = harbour-casts
+TARGET = harbour-hotpod
 
 CONFIG += sailfishapp c++14
 
@@ -8,7 +8,7 @@ SOURCES += \
     src/artworkcache.cpp \
     src/episodesmodel.cpp \
     src/feedparser.cpp \
-    src/harbour-casts.cpp \
+    src/harbour-hotpod.cpp \
     src/playercontroller.cpp \
     src/podcaststore.cpp \
     src/subscriptionsmodel.cpp
@@ -22,7 +22,7 @@ HEADERS += \
     src/subscriptionsmodel.h
 
 DISTFILES += \
-    qml/harbour-casts.qml \
+    qml/harbour-hotpod.qml \
     qml/cover/CoverPage.qml \
     qml/pages/MainPage.qml \
     qml/pages/EpisodesPage.qml \
@@ -35,15 +35,15 @@ DISTFILES += \
     qml/components/AllEpisodesView.qml \
     qml/components/QueueView.qml \
     qml/components/EpisodeListItem.qml \
-    rpm/harbour-casts.changes.in \
-    rpm/harbour-casts.changes.run.in \
-    rpm/harbour-casts.profile \
-    rpm/harbour-casts.spec \
-    harbour-casts.desktop \
-    icons/harbour-casts.svg
+    rpm/harbour-hotpod.changes.in \
+    rpm/harbour-hotpod.changes.run.in \
+    rpm/harbour-hotpod.profile \
+    rpm/harbour-hotpod.spec \
+    harbour-hotpod.desktop \
+    icons/harbour-hotpod.svg
 
 SAILFISHAPP_ICONS = 86x86 108x108 128x128 172x172
 
-profile.files = rpm/harbour-casts.profile
+profile.files = rpm/harbour-hotpod.profile
 profile.path = /etc/sailjail/applications
 INSTALLS += profile

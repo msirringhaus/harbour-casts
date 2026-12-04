@@ -2,7 +2,7 @@ import QtQuick 2.0
 import Sailfish.Silica 1.0
 import Amber.Mpris 1.0
 import Nemo.Notifications 1.0
-import harbour.casts 1.0
+import harbour.hotpod 1.0
 import "pages"
 
 ApplicationWindow {
@@ -43,7 +43,7 @@ ApplicationWindow {
             seeked(Player.position);
         }
 
-        serviceName: "harbour-casts"
+        serviceName: "harbour-hotpod"
         identity: "Casts"
 
         canControl: true

@@ -4,7 +4,7 @@ Makefile.*
 *.o
 moc_*.cpp
 moc_*.h
-harbour-casts
+harbour-hotpod
 RPMS/
 .sfdk/
 dist/

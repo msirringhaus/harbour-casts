@@ -1,6 +1,6 @@
 import QtQuick 2.0
 import Sailfish.Silica 1.0
-import harbour.casts 1.0
+import harbour.hotpod 1.0
 
 // Delegate for EpisodesModel rows (EpisodesPage and the Episodes tab).
 ListItem {
