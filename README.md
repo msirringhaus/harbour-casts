@@ -1,33 +1,53 @@
-# Casts
+# HotPod
 
 Native podcast player for [Sailfish OS](https://sailfishos.org/). No trackers, no ads, full offline support.
 
-**Version:** 1.1.5 · **License:** [BSD-3-Clause](LICENSE) · **Targets:** aarch64 (Jolla C2) and armv7hl
+**Version:** 2.0.0 · **License:** [BSD-3-Clause](LICENSE) · **Targets:** aarch64 and armv7hl
 
 ## Features
 
-- Subscribe via RSS URL or OPML import
-- Stream or **download** episodes for offline listening
-- **Show notes** per episode (plain-text, stored locally)
-- **Cached cover art** for fast subscription list scrolling
-- Playback queue with auto-advance
+- **Tabbed main view:** Subscriptions, Episodes (all episodes of all podcasts, newest first) and Queue
+- Subscribe via RSS URL or OPML import; refresh all feeds with a per-podcast progress indicator
+- Stream or **download** episodes; delete single downloads or all played ones
+- **Queue as a priority list:** the top plays next, finished episodes leave the queue;
+  "Play next", "Move to top" and tap-to-place reordering
+- **Show notes** with tappable links, copy to clipboard, and play / queue / download actions
+- Played time and length in all lists; resume where you left off
 - Variable speed (0.75×–2×) and sleep timer with countdown
-- Resume playback where you left off
-- Pull to refresh feeds; load more for large catalogs
+- **Lock screen and Bluetooth headset controls** (MPRIS), cover actions (play/pause, skip back)
+- Restores the last episode (paused) on app start
+- Settings: add downloads to the queue, delete downloads when an episode finishes
 
 ## Install
 
-Grab the latest RPM from [Releases](https://github.com/coagulalabs/harbour-casts/releases) (or OpenRepos when published) and install on device:
+Build the RPM (see below) and install it on the device:
 
 ```bash
-pkcon install-local harbour-casts-1.1.5-1.aarch64.rpm
+pkcon install-local harbour-hotpod-2.0.0-1.aarch64.rpm
 # or on older 32-bit devices:
-pkcon install-local harbour-casts-1.1.5-1.armv7hl.rpm
+pkcon install-local harbour-hotpod-2.0.0-1.armv7hl.rpm
 ```
+
+HotPod can be installed next to harbour-casts; they don't share any files.
+
+### Moving over from harbour-casts
+
+HotPod uses its own data folders, so it starts without subscriptions. To take your
+subscriptions, queue and playback positions along, copy the data once while both apps are
+closed (start HotPod once first, so its folders exist):
+
+```bash
+cp ~/.local/share/harbour-casts/harbour-casts/casts.db  ~/.local/share/harbour-hotpod/harbour-hotpod/
+cp ~/.local/share/harbour-casts/harbour-casts/state.ini ~/.local/share/harbour-hotpod/harbour-hotpod/
+```
+
+Downloaded episodes keep working (their paths are stored in the database). Cover art is
+fetched again. Afterwards harbour-casts can be uninstalled.
 
 ## Build
 
-Requires the [Sailfish SDK](https://sailfishos.org/wiki/Application_SDK) with target `SailfishOS-5.0.0.62-aarch64` (or compatible) and Docker access for `sfdk`.
+Requires the [Sailfish SDK](https://sailfishos.org/wiki/Application_SDK) (e.g. target
+`SailfishOS-5.1.0.11-aarch64`) and Docker access for `sfdk`.
 
 ```bash
 ./scripts/build.sh          # build with sfdk
@@ -45,15 +65,20 @@ SFDK=/path/to/sfdk ./scripts/build.sh
 
 | Path | Purpose |
 |------|---------|
-| `~/.local/share/harbour-casts/` | SQLite database |
-| `~/.cache/harbour-casts/artwork/` | Cached podcast artwork |
-| `~/Downloads/Casts/` | Downloaded episode audio |
+| `~/.local/share/harbour-hotpod/harbour-hotpod/` | SQLite database (`casts.db`), settings and player state (`state.ini`) |
+| `~/.cache/harbour-hotpod/harbour-hotpod/artwork/` | Cached podcast artwork |
+| `~/Downloads/HotPods/` | Downloaded episodes |
 
 ## Stack
 
-- C++ / Qt 5 — RSS parser, SQLite, `QNetworkAccessManager`, `QMediaPlayer`
-- Silica QML UI
-- Sailjail profile for Internet, audio, downloads, and user dirs
+- C++ / Qt 5: RSS parser, SQLite, `QNetworkAccessManager`, `QMediaPlayer`
+- Silica QML UI, Amber MPRIS
+- Sailjail profile for Internet, audio, downloads and user dirs
+
+## Credits
+
+HotPod is a fork of [harbour-casts](https://github.com/coagulalabs/harbour-casts) by crows
+(coagulalabs), released under the BSD 3-Clause license.
 
 ## License
 
